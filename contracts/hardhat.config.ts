@@ -28,16 +28,33 @@ const config: HardhatUserConfig = {
   },
   networks: {
     qieMainnet: {
-      url: process.env.QIE_RPC_URL ?? "",
-      chainId: process.env.QIE_CHAIN_ID ? Number(process.env.QIE_CHAIN_ID) : undefined,
+      url: process.env.QIE_RPC_URL ?? "https://rpc5mainnet.qie.digital",
+      chainId: 1990,
       accounts,
     },
     qieTestnet: {
-      url: process.env.QIE_TESTNET_RPC_URL ?? "",
-      chainId: process.env.QIE_TESTNET_CHAIN_ID ? Number(process.env.QIE_TESTNET_CHAIN_ID) : undefined,
+      url: process.env.QIE_TESTNET_RPC_URL ?? "https://rpc5testnet.qie.digital",
+      chainId: 1983,
       accounts,
     },
   },
+  // Contract verification on QIE's Blockscout explorers (no API key needed).
+  etherscan: {
+    apiKey: { qieMainnet: "blockscout", qieTestnet: "blockscout" },
+    customChains: [
+      {
+        network: "qieMainnet",
+        chainId: 1990,
+        urls: { apiURL: "https://mainnet.qie.digital/api", browserURL: "https://mainnet.qie.digital" },
+      },
+      {
+        network: "qieTestnet",
+        chainId: 1983,
+        urls: { apiURL: "https://testnet.qie.digital/api", browserURL: "https://testnet.qie.digital" },
+      },
+    ],
+  },
+  sourcify: { enabled: false },
 };
 
 export default config;

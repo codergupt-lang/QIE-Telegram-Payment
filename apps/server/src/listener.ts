@@ -53,7 +53,9 @@ export class Listener {
       const { publicClient, router, escrow } = this.s.chain;
       const latest = await publicClient.getBlockNumber({ cacheTime: 0 });
       const stored = await this.s.db.query("SELECT value FROM kv WHERE key = $1", [LAST_BLOCK_KEY]);
-      let from = stored.rows[0] ? BigInt(stored.rows[0].value) + 1n : this.startBlock;
+      // With no START_BLOCK configured, begin near the chain head instead of scanning all of history.
+      const fallbackStart = latest > 1000n ? latest - 1000n : 0n;
+      let from = stored.rows[0] ? BigInt(stored.rows[0].value) + 1n : this.startBlock > 0n ? this.startBlock : fallbackStart;
       while (from <= latest) {
         const to = from + MAX_RANGE - 1n < latest ? from + MAX_RANGE - 1n : latest;
         const logs = await publicClient.getLogs({ address: [router, escrow], fromBlock: from, toBlock: to });
