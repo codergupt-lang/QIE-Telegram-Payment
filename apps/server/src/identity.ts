@@ -65,6 +65,20 @@ export class ReputationClient {
     private fetchImpl: typeof fetch = fetch,
   ) {}
 
+  /** For diagnostics: the HTTP status the API returns for a known address (no secrets exposed). */
+  async ping(): Promise<{ status: number; error?: string }> {
+    try {
+      const res = await this.fetchImpl(
+        `${this.baseUrl}/api/reputation/0x0000000000000000000000000000000000000001/factors`,
+        { headers: { "api-key": this.apiKey }, signal: AbortSignal.timeout(20_000) },
+      );
+      const body = res.ok ? undefined : ((await res.json().catch(() => ({}))) as { error?: { message?: string } });
+      return { status: res.status, error: body?.error?.message };
+    } catch (e) {
+      return { status: 0, error: String(e) };
+    }
+  }
+
   /** `subject` is a wallet address or a QIE ID. Returns null when a QIE ID has no owner. */
   async get(subject: string): Promise<Reputation | null> {
     const key = subject.toLowerCase();

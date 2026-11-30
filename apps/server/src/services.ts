@@ -687,6 +687,32 @@ export class Services {
     }
   }
 
+  /** Status of each external dependency, for /api/health?deep=1. Reveals no secrets. */
+  async diagnostics() {
+    const rpc = await this.d.chain.publicClient
+      .getBlockNumber({ cacheTime: 0 })
+      .then((b) => ({ ok: true, block: b.toString() }), (e) => ({ ok: false, error: String(e).slice(0, 200) }));
+    const qieId = await this.d.qieId
+      .namesOf("0xdD4B6dc6100FdBf2AFd76b25e22e2456a3691E2F")
+      .then(() => ({ ok: true }), (e) => ({ ok: false, error: String(e).slice(0, 200) }));
+    const rep = await this.d.reputation.ping();
+    const key = this.d.config.REPUTATION_API_KEY;
+    const lastBlock = (await this.d.db.query("SELECT value FROM kv WHERE key = 'listener:last_block'")).rows[0]?.value ?? null;
+    return {
+      rpc,
+      listenerLastBlock: lastBlock,
+      qieId,
+      reputation: {
+        ok: rep.status === 200,
+        status: rep.status,
+        error: rep.error,
+        // Shape of the configured key only, to spot paste mistakes (quotes, spaces, wrong key).
+        key: { length: key.length, prefix: key.slice(0, 8), hasWhitespace: /\s/.test(key), hasQuotes: /["']/.test(key) },
+      },
+      walletConnectConfigured: !!this.d.config.WALLETCONNECT_PROJECT_ID,
+    };
+  }
+
   get db() {
     return this.d.db;
   }

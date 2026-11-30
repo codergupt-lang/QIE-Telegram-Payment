@@ -40,7 +40,9 @@ export async function createApi(d: ApiDeps): Promise<FastifyInstance> {
     return u;
   };
 
-  app.get("/api/health", async () => ({ ok: true }));
+  app.get<{ Querystring: { deep?: string } }>("/api/health", async (req) =>
+    req.query.deep ? { ok: true, ...(await s.diagnostics()) } : { ok: true },
+  );
 
   app.get("/api/config", async () => ({
     chainId: s.chain.chain.id,
