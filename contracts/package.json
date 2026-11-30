@@ -2,9 +2,10 @@
   "name": "@qiepay/contracts",
   "private": true,
   "scripts": {
-    "build": "hardhat compile",
+    "build": "hardhat compile && node scripts/export-abi.cjs",
     "test": "hardhat test",
-    "deploy": "hardhat run scripts/deploy.ts"
+    "deploy": "hardhat run scripts/deploy.ts",
+    "export-abi": "node scripts/export-abi.cjs"
   },
   "devDependencies": {
     "@nomicfoundation/hardhat-toolbox": "5.0.0",
