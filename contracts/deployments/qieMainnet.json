@@ -1,0 +1,12 @@
+{
+  "network": "qieMainnet",
+  "chainId": 1990,
+  "payRouter": "0x329209f875f018af6c23d96e1d04c2a4cb8a08fa",
+  "claimEscrow": "0x540f5f6da4fefe5473124dfbe44c67ad1d2bbc1c",
+  "claimSigner": "0x55380e971061BCfF8f824b55dd8D09Cba8749c81",
+  "owner": "0x8f57e13DAC400A0b735A9dE21c07e8F0c5710783",
+  "claimWindowSeconds": 1209600,
+  "deployer": "0xaCf64cbec366839e973D2B084FC6cA9F4e6477c8",
+  "startBlock": 12289582,
+  "deployedAt": "2026-11-30T20:32:39.971Z"
+}

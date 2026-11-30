@@ -62,6 +62,15 @@ External services:
 | USDC | `0x0e93FAcc0a2cfD418403f3AD3EEfB5C8b2dfAec7` (bridged wUSDC.eth) | 6 |
 | QUSDC | `0x3F43DA82eC9A4f5285F10FaF1F26EcA7319E5DA5` | 6 |
 
+## Live on QIE mainnet
+
+| Contract | Address |
+|---|---|
+| PayRouter | [`0x329209F875F018Af6C23D96E1D04C2A4CB8a08fA`](https://mainnet.qie.digital/address/0x329209F875F018Af6C23D96E1D04C2A4CB8a08fA) |
+| ClaimEscrow | [`0x540F5f6dA4feFE5473124dfbe44C67aD1D2bBC1C`](https://mainnet.qie.digital/address/0x540F5f6dA4feFE5473124dfbe44C67aD1D2bBC1C) |
+
+Both are source-verified on the explorer. Deployed at block 12289582; details in `contracts/deployments/qieMainnet.json`. Escrow limits: QIE 500 per payment / 5,000 claimed per day; USDT, USDC and QUSDC 100 / 1,000.
+
 ## Deploying
 
 ### 1. Telegram
