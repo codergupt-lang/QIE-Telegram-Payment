@@ -35,7 +35,7 @@ export const MAX_MEMO = 140;
 const HANDLE = /^@[A-Za-z0-9_]{4,32}$/;
 
 export const USAGE = {
-  pay: "/pay alex.qie 10 QIE dinner  or  /pay @rahul 5 USDT",
+  pay: "/pay yourname.qie 10 QIE dinner  or  /pay @friend 5 USDT",
   tip: "Reply to a message with /tip 2  (or /tip 2 USDT thanks!)",
   split: "/split 1200 QIE @a @b @c goa villa",
   request: "/request 50 USDT for the tickets",

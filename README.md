@@ -53,11 +53,11 @@ External services:
 - QIE reputation API (`reputation.qie.digital`): trust score, tier, community-flag penalty, QIE Pass status.
 - QIE's public domain API (`sdk-live.qie.digital`): `name.qie` ⇄ wallet lookups.
 
-### Tokens (QIE mainnet, chain 1990)
+### Currencies (QIE mainnet, chain 1990)
 
 | Symbol | Contract | Decimals |
 |---|---|---|
-| QIE | native | 18 |
+| QIE | native coin | 18 |
 | USDT | `0xCB7bBC584475dce754a918ccD92FF6E0211f3CEE` (bridged wUSDT.eth) | 6 |
 | USDC | `0x0e93FAcc0a2cfD418403f3AD3EEfB5C8b2dfAec7` (bridged wUSDC.eth) | 6 |
 | QUSDC | `0x3F43DA82eC9A4f5285F10FaF1F26EcA7319E5DA5` | 6 |

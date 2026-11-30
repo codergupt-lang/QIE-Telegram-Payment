@@ -26,6 +26,8 @@ const schema = z.object({
   /** Mini App short name from BotFather /newapp. Needed for Mini App buttons in groups. */
   MINIAPP_SHORT_NAME: z.string().optional(),
   WALLETCONNECT_PROJECT_ID: z.string().default(""),
+  /** Where "Get your QIE ID" points. Swap for your hosted reseller link once you're a QIE ID partner. */
+  GET_QIE_ID_URL: z.string().url().default("https://id.qie.digital"),
   LOW_TRUST_SCORE: z.coerce.number().default(30),
   CLAIM_WINDOW_DAYS: z.coerce.number().default(14),
   PORT: z.coerce.number().default(3000),

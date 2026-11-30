@@ -8,7 +8,8 @@ import { ClaimView } from "./ClaimView";
 import { RefundView } from "./RefundView";
 import { HomeView } from "./HomeView";
 import { LinkView } from "./LinkView";
-import { Panel } from "./ui";
+import { Card, Footer, Icon, TopBar } from "./ui";
+import { useAppConfig } from "./Providers";
 
 /** Routes on the Telegram start parameter: c_<card>, k_<deposit>, link, refund. */
 function Router() {
@@ -19,21 +20,24 @@ function Router() {
   if (param?.startsWith("c_")) return <PayView cardId={param.slice(2)} />;
   if (param?.startsWith("k_")) return <ClaimView depositId={param.slice(2)} />;
   if (param === "refund") return <RefundView />;
-  if (param === "link") {
-    return (
-      <main className="page">
-        <header className="hero">
-          <p className="eyebrow">QIEPay</p>
-          <h1>Link your QIE ID</h1>
-          <p className="muted">Then anyone can pay your @handle, and your cards show your verified badge and trust score.</p>
-        </header>
-        <Panel>
-          <LinkView />
-        </Panel>
-      </main>
-    );
-  }
+  if (param === "link") return <LinkPage />;
   return <HomeView go={setParam} />;
+}
+
+function LinkPage() {
+  const cfg = useAppConfig();
+  return (
+    <main className="page">
+      <TopBar network={cfg.chainName} />
+      <Card className="hero">
+        <p className="eyebrow"><Icon name="link" size={15} /> Link your QIE ID</p>
+        <h1>Get paid by @handle</h1>
+        <p className="hero-sub">Once linked, payments to your @handle go straight to your QIE ID, and your cards show your trust score.</p>
+      </Card>
+      <LinkView />
+      <Footer />
+    </main>
+  );
 }
 
 export default function App() {

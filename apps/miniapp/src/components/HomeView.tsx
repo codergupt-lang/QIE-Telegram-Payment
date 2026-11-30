@@ -3,10 +3,20 @@
 import { useEffect, useState } from "react";
 import { api, type Claim, type Link, type Trust } from "@/lib/api";
 import { isSignedIn, tg } from "@/lib/telegram";
+import { useAppConfig } from "./Providers";
 import { LinkView } from "./LinkView";
-import { Notice, Panel, Row, Spinner, TrustBadge } from "./ui";
+import { Card, Footer, Icon, Notice, Person, Spinner, TopBar, TrustPanel, type IconName } from "./ui";
+
+const HOW: { icon: IconName; title: string; cmd: string; body: string }[] = [
+  { icon: "send", title: "Pay a QIE ID", cmd: "/pay yourname.qie 10 QIE", body: "Posts a payment card. Tap Pay and sign in your wallet." },
+  { icon: "link", title: "Pay an @handle", cmd: "/pay @friend 5 USDT", body: "No QIE ID yet? They claim it with one. Unclaimed money returns to you after 14 days." },
+  { icon: "gift", title: "Tip a message", cmd: "/tip 2", body: "Reply to any message to tip its author." },
+  { icon: "receipt", title: "Split a bill", cmd: "/split 1200 @a @b @c", body: "Everyone pays their share; the card ticks them off." },
+  { icon: "hand", title: "Request money", cmd: "/request 50 USDT", body: "Anyone in the group can pay you from the card." },
+];
 
 export function HomeView({ go }: { go: (param: string) => void }) {
+  const cfg = useAppConfig();
   const [me, setMe] = useState<{ link: Link | null; trust: Trust | null } | null>(null);
   const [claims, setClaims] = useState<Claim[]>([]);
   const signedIn = isSignedIn();
@@ -21,58 +31,89 @@ export function HomeView({ go }: { go: (param: string) => void }) {
 
   return (
     <main className="page">
-      <header className="hero">
-        <p className="eyebrow">QIEPay</p>
-        <h1>{name ? `Hi ${name}` : "Pay anyone on Telegram"}</h1>
-        <p className="muted">Send crypto by QIE ID or @handle, right inside your group chats. You always sign in your own wallet.</p>
-      </header>
+      <TopBar network={cfg.chainName} />
+
+      <Card className="hero">
+        <p className="eyebrow">{name ? `Hi ${name}` : "QIEPay"}</p>
+        <h1>Pay anyone in your Telegram groups</h1>
+        <p className="hero-sub">By QIE ID or @handle, with a trust check before every payment.</p>
+      </Card>
 
       {claims.length > 0 ? (
-        <Panel title="Waiting for you">
+        <Card title="Waiting for you">
           {claims.map((c) => (
-            <button key={c.depositId} className="claim-row" onClick={() => go(`k_${c.depositId}`)}>
+            <button key={c.depositId} className="option" onClick={() => go(`k_${c.depositId}`)}>
+              <span className="option-icon"><Icon name="gift" /></span>
               <span>
-                <strong>{c.amountText}</strong> from {c.from}
+                {c.amountText}
+                <span className="list-sub" style={{ display: "block", fontWeight: 500 }}>from {c.from}</span>
               </span>
-              <span>Claim →</span>
+              <span className="chev">Claim <Icon name="chevron" size={14} /></span>
             </button>
           ))}
-        </Panel>
+        </Card>
       ) : null}
 
-      {signedIn && me === null ? <Spinner /> : null}
+      {signedIn && me === null ? <Card><Spinner /></Card> : null}
       {me?.link ? (
-        <Panel title="Your QIE ID">
-          <Row label="Name"><strong>{me.link.name}</strong></Row>
-          <TrustBadge trust={me.trust} />
+        <Card title="Your QIE ID">
+          <Person label={me.link.name} address={me.link.address} />
+          <TrustPanel trust={me.trust} />
           {me.trust && !me.trust.verified ? (
-            <p className="muted small">Complete QIE Pass verification to get the Verified badge on your payment cards.</p>
+            <p className="muted small">Complete QIE Pass verification to show the Verified badge on your payment cards.</p>
           ) : null}
-        </Panel>
+        </Card>
       ) : null}
 
       {signedIn ? (
-        <Panel title={me?.link ? "Change your QIE ID" : "Link your QIE ID"}>
-          <LinkView />
-        </Panel>
+        me?.link ? (
+          <details className="card manual">
+            <summary>Link a different QIE ID</summary>
+            <div style={{ display: "flex", flexDirection: "column", gap: 14, marginTop: 14 }}>
+              <LinkView />
+            </div>
+          </details>
+        ) : me ? (
+          <>
+            <Card title="Link your QIE ID">
+              <p className="muted small">Link once and anyone can pay your @handle straight to your QIE ID.</p>
+            </Card>
+            <LinkView />
+          </>
+        ) : null
       ) : (
         <Notice tone="info">Open QIEPay from the Telegram bot to link your QIE ID and claim payments.</Notice>
       )}
 
-      <Panel title="How it works">
-        <ul className="howto">
-          <li><code>/pay alex.qie 10 QIE dinner</code> posts a payment card. Tap Pay and sign.</li>
-          <li><code>/pay @rahul 5 USDT</code> works even if Rahul has no QIE ID yet. He claims it with a free one.</li>
-          <li>Reply with <code>/tip 2</code> to tip someone's message.</li>
-          <li><code>/split 1200 @a @b @c villa</code> splits a bill and ticks people off as they pay.</li>
-          <li><code>/request 50 USDT</code> lets anyone in the group pay you.</li>
+      <Card title="How it works">
+        <ul className="how">
+          {HOW.map((h) => (
+            <li key={h.title}>
+              <span className="how-icon"><Icon name={h.icon} size={16} /></span>
+              <span className="how-text">
+                <strong>{h.title}</strong>
+                <span><span className="cmd">{h.cmd}</span></span>
+                <span>{h.body}</span>
+              </span>
+            </li>
+          ))}
         </ul>
-      </Panel>
-      <p className="center small">
-        <button className="link-btn" onClick={() => go("refund")}>Take back unclaimed payments</button>
-        {" · "}
-        <a href="/stats">Stats</a>
-      </p>
+      </Card>
+
+      <Card>
+        <button className="option" onClick={() => go("refund")}>
+          <span className="option-icon"><Icon name="undo" /></span>
+          <span>Take back unclaimed payments</span>
+          <span className="chev"><Icon name="chevron" /></span>
+        </button>
+        <a className="option" href="/stats" style={{ textDecoration: "none" }}>
+          <span className="option-icon"><Icon name="chart" /></span>
+          <span>QIEPay stats</span>
+          <span className="chev"><Icon name="chevron" /></span>
+        </a>
+      </Card>
+
+      <Footer />
     </main>
   );
 }

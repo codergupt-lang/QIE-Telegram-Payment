@@ -53,6 +53,7 @@ export async function createApi(d: ApiDeps): Promise<FastifyInstance> {
     escrow: s.chain.escrow,
     tokens: tokensFor(s.config.CHAIN_ID),
     walletConnectProjectId: s.config.WALLETCONNECT_PROJECT_ID,
+    getQieIdUrl: s.config.GET_QIE_ID_URL,
     botUsername: d.botUsername,
     miniAppShortName: s.config.MINIAPP_SHORT_NAME ?? null,
     claimWindowDays: s.config.CLAIM_WINDOW_DAYS,

@@ -6,11 +6,14 @@ import { claimEscrowAbi } from "@qiepay/shared";
 import { api, type Claim, type ClaimApproval, type Link } from "@/lib/api";
 import { haptic, isSignedIn, tg } from "@/lib/telegram";
 import { useAppConfig } from "./Providers";
-import { LinkView } from "./LinkView";
+import { GetQieId, LinkView } from "./LinkView";
 import { WalletGate, useChainClients } from "./Wallet";
-import { Button, Centered, ExternalLink, Notice, Panel, Spinner, errorText } from "./ui";
+import {
+  Button, Card, Centered, ExternalLink, Footer, Icon, Loading, Notice, QieIdLogo, Steps, Success, TopBar, errorText,
+} from "./ui";
 
 export function ClaimView({ depositId }: { depositId: string }) {
+  const cfg = useAppConfig();
   const [claims, setClaims] = useState<Claim[] | null>(null);
   const [link, setLink] = useState<Link | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -28,7 +31,7 @@ export function ClaimView({ depositId }: { depositId: string }) {
 
   if (!isSignedIn()) return <Centered><Notice tone="info">Open this from Telegram to claim your payment.</Notice></Centered>;
   if (error) return <Centered><Notice tone="error">{error}</Notice></Centered>;
-  if (!claims) return <Centered><Spinner /></Centered>;
+  if (!claims) return <Loading label="Finding your payment…" />;
 
   const claim = claims.find((c) => c.depositId === depositId);
   if (!claim) {
@@ -41,32 +44,48 @@ export function ClaimView({ depositId }: { depositId: string }) {
 
   return (
     <main className="page">
-      <header className="hero">
-        <p className="eyebrow">You've been paid</p>
-        <h1>{claim.amountText}</h1>
-        <p className="muted">
+      <TopBar network={cfg.chainName} />
+
+      <Card className="hero">
+        <p className="eyebrow"><Icon name="gift" size={15} /> You've been paid</p>
+        <div className="amount">
+          <span className="amount-value">{claim.amountText.split(" ")[0]}</span>
+          <span className="amount-symbol">{claim.token.symbol}</span>
+        </div>
+        <p className="hero-sub">
           from {claim.from}
           {claim.chat ? ` in ${claim.chat}` : ""}
-          {claim.memo ? ` · ${claim.memo}` : ""}
+          {claim.memo ? <> · “{claim.memo}”</> : null}
         </p>
-      </header>
+        <p className="muted small" style={{ marginTop: 6 }}>
+          {claim.expired
+            ? "The claim window has passed, but you can still claim until the sender takes it back."
+            : `Claim by ${new Date(claim.expiry).toLocaleDateString(undefined, { day: "numeric", month: "short" })}`}
+        </p>
+      </Card>
 
-      {claim.expired ? (
-        <Notice tone="warn">
-          The claim window has passed. You can still claim until the sender takes the money back.
-        </Notice>
-      ) : (
-        <p className="muted center small">Claim before {new Date(claim.expiry).toLocaleDateString()}.</p>
-      )}
+      <Steps steps={["Link your QIE ID", "Claim"]} current={link ? 1 : 0} />
 
       {link ? (
         <ClaimButton claim={claim} link={link} />
       ) : (
-        <Panel title="Step 1: link a QIE ID">
-          <p>Your QIE ID is your name on QIE. Payments to your @handle will go straight to it from now on.</p>
+        <>
+          <Card>
+            <div className="person">
+              <span style={{ flex: "none" }}><QieIdLogo size={44} /></span>
+              <div>
+                <div className="list-title">Your QIE ID is your name on QIE</div>
+                <div className="list-sub">Link it once. Payments to your @handle go straight to it from then on.</div>
+              </div>
+            </div>
+            <GetQieId />
+            <p className="muted small center">Already have one? Connect the wallet that holds it below.</p>
+          </Card>
           <LinkView via="claim" onLinked={setLink} />
-        </Panel>
+        </>
       )}
+
+      <Footer />
     </main>
   );
 }
@@ -101,13 +120,19 @@ function ClaimButton({ claim, link }: { claim: Claim; link: Link }) {
 
   if (state === "done") {
     return (
-      <Panel>
-        <Notice tone="success">
-          Claimed to <strong>{link.name}</strong> ✓ It will show in your wallet in a few seconds.
-        </Notice>
-        {hash && cfg.explorer ? <ExternalLink href={`${cfg.explorer}/tx/${hash}`}>View transaction</ExternalLink> : null}
+      <Card>
+        <Success title="Claimed">
+          <p>
+            {claim.amountText} is on its way to <strong>{link.name}</strong>.
+          </p>
+        </Success>
+        {hash && cfg.explorer ? (
+          <p className="center">
+            <ExternalLink href={`${cfg.explorer}/tx/${hash}`}>View on QIE explorer</ExternalLink>
+          </p>
+        ) : null}
         {tg() ? <Button variant="secondary" onClick={() => tg()?.close()}>Back to chat</Button> : null}
-      </Panel>
+      </Card>
     );
   }
 
@@ -120,15 +145,22 @@ function ClaimButton({ claim, link }: { claim: Claim; link: Link }) {
   }
 
   return (
-    <Panel title="Step 2: claim">
-      <p>
-        Sends <strong>{claim.amountText}</strong> to <strong>{link.name}</strong>. No gas needed: QIEPay submits it for you.
-      </p>
+    <Card>
+      <div className="row">
+        <span className="row-label">Send to</span>
+        <span className="row-value" style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+          <QieIdLogo /> {link.name}
+        </span>
+      </div>
+      <div className="row">
+        <span className="row-label">Network fee</span>
+        <span className="row-value" style={{ color: "var(--ok)" }}>Free, paid by QIEPay</span>
+      </div>
       <Button busy={state === "working"} onClick={claimIt}>
         Claim {claim.amountText}
       </Button>
       {error ? <Notice tone="error">{error}</Notice> : null}
-    </Panel>
+    </Card>
   );
 }
 
@@ -137,8 +169,8 @@ function SelfClaim({ approval, onDone }: { approval: ClaimApproval; onDone: (h: 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   return (
-    <Panel>
-      <p className="muted">Submit the claim from your wallet (needs a little QIE for gas).</p>
+    <Card>
+      <Notice tone="info">QIEPay couldn't cover the network fee right now. Submit the claim from your wallet instead (needs a little QIE).</Notice>
       <Button
         busy={busy}
         onClick={async () => {
@@ -163,6 +195,6 @@ function SelfClaim({ approval, onDone }: { approval: ClaimApproval; onDone: (h: 
         Submit claim
       </Button>
       {error ? <Notice tone="error">{error}</Notice> : null}
-    </Panel>
+    </Card>
   );
 }

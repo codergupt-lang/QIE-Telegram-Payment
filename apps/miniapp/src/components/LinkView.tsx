@@ -5,12 +5,20 @@ import type { Address } from "viem";
 import { useConfig } from "wagmi";
 import { signMessage } from "wagmi/actions";
 import { api, type Link } from "@/lib/api";
-import { haptic, isSignedIn } from "@/lib/telegram";
+import { haptic, isSignedIn, openExternal } from "@/lib/telegram";
+import { useAppConfig } from "./Providers";
 import { WalletGate } from "./Wallet";
-import { Button, ExternalLink, Notice, Panel, Spinner, errorText } from "./ui";
+import { Button, Card, Icon, Notice, QieIdLogo, Spinner, Success, errorText } from "./ui";
 
-/** Where people get a QIE ID. Free IDs are issued through QIE Wallet. */
-export const GET_QIE_ID_URL = "https://www.qie.digital/";
+/** "Get your QIE ID" entry point. The label is fixed by QIE's partner brand rules. */
+export function GetQieId({ variant = "secondary" }: { variant?: "primary" | "secondary" }) {
+  const cfg = useAppConfig();
+  return (
+    <Button variant={variant} onClick={() => openExternal(cfg.getQieIdUrl)}>
+      Get your QIE ID
+    </Button>
+  );
+}
 
 export function LinkView({ via = "command", onLinked }: { via?: "command" | "claim"; onLinked?: (link: Link) => void }) {
   const [current, setCurrent] = useState<Link | null | undefined>(undefined);
@@ -29,7 +37,7 @@ export function LinkView({ via = "command", onLinked }: { via?: "command" | "cla
     <>
       {current && via === "command" ? (
         <Notice tone="success">
-          You're linked to <strong>{current.name}</strong>. Connect another wallet below to change it.
+          You're linked to <strong>{current.name}</strong>. Connect a different wallet to change it.
         </Notice>
       ) : null}
       <WalletGate purpose="prove you own your QIE ID">
@@ -83,36 +91,59 @@ function NamePicker({ address, via, onLinked }: { address: Address; via: "comman
   }
 
   if (done) {
-    return <Notice tone="success">Linked to <strong>{done.name}</strong> ✓ People in your groups can now pay your @handle.</Notice>;
+    return (
+      <Card>
+        <Success title={`Linked to ${done.name}`}>
+          <p>People in your groups can now pay your @handle, and your cards show your trust score.</p>
+        </Success>
+      </Card>
+    );
   }
-  if (names === null) return <Spinner />;
 
   return (
-    <Panel title={names.length ? "Choose your QIE ID" : "No QIE ID in this wallet"}>
-      {names.map((n) => (
-        <Button key={n.domainName} variant="secondary" busy={busy === n.domainName} onClick={() => link(n.domainName)}>
-          {n.domainName}
-        </Button>
+    <Card title={names === null ? "Looking up your QIE IDs" : names.length ? "Choose your QIE ID" : "No QIE ID in this wallet"}>
+      {names === null ? <Spinner /> : null}
+      {names?.map((n) => (
+        <button key={n.domainName} className="option" disabled={busy !== null} onClick={() => link(n.domainName)}>
+          <span className="option-icon"><QieIdLogo size={22} /></span>
+          <span>
+            {n.domainName}
+            <span className="list-sub" style={{ display: "block", fontWeight: 500 }}>
+              {n.domainType === "paid" ? "Premium QIE ID" : "QIE ID"}
+            </span>
+          </span>
+          <span className="chev">{busy === n.domainName ? <Spinner /> : <Icon name="chevron" />}</span>
+        </button>
       ))}
-      {names.length === 0 ? (
+      {names?.length === 0 ? (
         <>
-          <p>
-            Get a <strong>free QIE ID</strong> in the QIE Wallet app, then come back and connect that wallet.
+          <p className="muted small">
+            A QIE ID is your name on QIE, like <strong>yourname.qie</strong>. Get one, then come back and connect the wallet
+            that holds it.
           </p>
-          <ExternalLink href={GET_QIE_ID_URL}>Get QIE Wallet and a free QIE ID →</ExternalLink>
+          <GetQieId variant="primary" />
         </>
       ) : null}
       <details className="manual">
         <summary>My QIE ID isn't listed</summary>
         <div className="manual-row">
-          <input value={manual} onChange={(e) => setManual(e.target.value)} placeholder="yourname.qie" autoCapitalize="none" />
-          <Button variant="secondary" busy={busy === manual} disabled={!manual} onClick={() => link(manual)}>
+          <input
+            className="input"
+            value={manual}
+            onChange={(e) => setManual(e.target.value)}
+            placeholder="yourname.qie"
+            autoCapitalize="none"
+            autoCorrect="off"
+          />
+          <Button variant="secondary" size="sm" busy={busy === manual} disabled={!manual} onClick={() => link(manual)}>
             Link
           </Button>
         </div>
       </details>
-      <p className="muted small">You'll sign a message to prove this wallet owns the name. It's free and moves no funds.</p>
+      <p className="muted small">
+        <Icon name="lock" size={12} /> You'll sign a message to prove this wallet owns the name. It's free and moves no funds.
+      </p>
       {error ? <Notice tone="error">{error}</Notice> : null}
-    </Panel>
+    </Card>
   );
 }

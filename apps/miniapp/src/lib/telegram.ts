@@ -8,6 +8,9 @@ export interface TelegramWebApp {
   openLink(url: string, options?: { try_instant_view?: boolean }): void;
   openTelegramLink(url: string): void;
   colorScheme: "light" | "dark";
+  setHeaderColor?(color: string): void;
+  setBackgroundColor?(color: string): void;
+  onEvent?(event: "themeChanged", cb: () => void): void;
   HapticFeedback?: { notificationOccurred(type: "error" | "success" | "warning"): void };
 }
 
@@ -75,4 +78,26 @@ export function openExternal(url: string) {
 
 export function haptic(type: "error" | "success" | "warning") {
   tg()?.HapticFeedback?.notificationOccurred(type);
+}
+
+/** Applies light/dark to match Telegram (or the OS outside Telegram) and colours Telegram's chrome. */
+export function applyTheme() {
+  if (typeof window === "undefined") return;
+  const app = window.Telegram?.WebApp;
+  const set = () => {
+    const dark = app?.colorScheme
+      ? app.colorScheme === "dark"
+      : window.matchMedia?.("(prefers-color-scheme: dark)").matches;
+    document.documentElement.dataset.theme = dark ? "dark" : "light";
+    const bg = dark ? "#0c0b11" : "#f6f5fa";
+    try {
+      app?.setHeaderColor?.(bg);
+      app?.setBackgroundColor?.(bg);
+    } catch {
+      // older Telegram clients
+    }
+  };
+  set();
+  app?.onEvent?.("themeChanged", set);
+  window.matchMedia?.("(prefers-color-scheme: dark)").addEventListener?.("change", set);
 }

@@ -5,8 +5,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { WagmiProvider } from "wagmi";
 import { api, type AppConfig } from "@/lib/api";
 import { wagmiConfig } from "@/lib/wagmi";
-import { captureSessionFromHash, tg } from "@/lib/telegram";
-import { Centered, Spinner } from "./ui";
+import { applyTheme, captureSessionFromHash, tg } from "@/lib/telegram";
+import { Centered, Loading, Notice } from "./ui";
 
 const ConfigContext = createContext<AppConfig | null>(null);
 
@@ -23,6 +23,7 @@ export function Providers({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     captureSessionFromHash();
+    applyTheme();
     const app = tg();
     app?.ready();
     app?.expand();
@@ -31,8 +32,14 @@ export function Providers({ children }: { children: ReactNode }) {
 
   const wagmi = useMemo(() => (config ? wagmiConfig(config) : null), [config]);
 
-  if (error) return <Centered>Couldn't reach QIEPay: {error}</Centered>;
-  if (!config || !wagmi) return <Centered><Spinner /></Centered>;
+  if (error) {
+    return (
+      <Centered>
+        <Notice tone="error">Couldn't reach QIEPay. Check your connection and try again. ({error})</Notice>
+      </Centered>
+    );
+  }
+  if (!config || !wagmi) return <Loading />;
 
   return (
     <ConfigContext.Provider value={config}>

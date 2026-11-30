@@ -38,6 +38,7 @@ export interface AppConfig {
   escrow: Address;
   tokens: Token[];
   walletConnectProjectId: string;
+  getQieIdUrl: string;
   botUsername: string;
   miniAppShortName: string | null;
   claimWindowDays: number;

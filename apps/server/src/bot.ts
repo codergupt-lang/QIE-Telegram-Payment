@@ -73,8 +73,8 @@ export function createBot(token: string, s: Services, botInfo?: UserFromGetMe): 
         });
         return;
       }
-      const tokens = tokensFor(chainId).map((t) => t.symbol).join(", ");
-      await ctx.reply(`${HELP}\n\nTokens: ${tokens}`, {
+      const [coin, ...tokens] = tokensFor(chainId).map((t) => t.symbol);
+      await ctx.reply(`${HELP}\n\nPay in ${coin}, the native coin${tokens.length ? `, or in ${tokens.join(", ")}` : ""}.`, {
         parse_mode: "HTML",
         reply_markup: new InlineKeyboard().url("Link my QIE ID", s.miniAppLink("link")),
         link_preview_options: { is_disabled: true },
@@ -215,7 +215,7 @@ export function createBot(token: string, s: Services, botInfo?: UserFromGetMe): 
 }
 
 export const BOT_COMMANDS = [
-  { command: "pay", description: "Pay a QIE ID or @handle: /pay alex.qie 10 QIE" },
+  { command: "pay", description: "Pay a QIE ID or @handle: /pay yourname.qie 10 QIE" },
   { command: "tip", description: "Reply to a message: /tip 2" },
   { command: "split", description: "Split a bill: /split 1200 @a @b @c" },
   { command: "request", description: "Ask the group to pay you: /request 50 USDT" },
