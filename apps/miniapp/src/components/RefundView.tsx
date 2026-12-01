@@ -6,7 +6,8 @@ import { claimEscrowAbi } from "@qiepay/shared";
 import { api } from "@/lib/api";
 import { useAppConfig } from "./Providers";
 import { WalletGate, useChainClients } from "./Wallet";
-import { Button, Card, Footer, Icon, Notice, Spinner, TopBar, errorText } from "./ui";
+import { Button, Card, Icon, Notice, Spinner, errorText } from "./ui";
+import { Shell } from "./Site";
 
 interface Sent {
   depositId: string;
@@ -21,16 +22,14 @@ interface Sent {
 export function RefundView() {
   const cfg = useAppConfig();
   return (
-    <main className="page">
-      <TopBar network={cfg.chainName} />
+    <Shell>
       <Card className="hero">
         <p className="eyebrow"><Icon name="undo" size={15} /> Escrow</p>
         <h1>Unclaimed payments</h1>
         <p className="hero-sub">Payments to @handles that weren't claimed within {cfg.claimWindowDays} days can be taken back here.</p>
       </Card>
       <WalletGate purpose="see payments you sent">{(address) => <SentList address={address} />}</WalletGate>
-      <Footer />
-    </main>
+    </Shell>
   );
 }
 

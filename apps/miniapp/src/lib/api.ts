@@ -33,6 +33,7 @@ export interface AppConfig {
   chainId: number;
   chainName: string;
   rpcUrl: string;
+  rpcUrls: string[];
   explorer: string | null;
   router: Address;
   escrow: Address;

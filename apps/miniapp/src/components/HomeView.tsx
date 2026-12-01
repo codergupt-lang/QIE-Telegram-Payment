@@ -6,7 +6,8 @@ import { FACTORS, features } from "@/lib/features";
 import { isSignedIn, openExternal, tg } from "@/lib/telegram";
 import { useAppConfig } from "./Providers";
 import { LinkView } from "./LinkView";
-import { Button, Card, Footer, Icon, Notice, Person, Spinner, TopBar, TrustPanel } from "./ui";
+import { Button, Card, Icon, Notice, Person, Spinner, TrustPanel } from "./ui";
+import { Shell } from "./Site";
 
 interface Me {
   link: Link | null;
@@ -30,9 +31,9 @@ export function HomeView({ go }: { go: (param: string) => void }) {
   const name = tg()?.initDataUnsafe.user?.first_name;
 
   return (
-    <main className="page">
-      <TopBar network={cfg.chainName} />
-
+    <Shell width="wide">
+      <div className="app-cols">
+      <div className="app-col">
       <Card className="hero">
         <p className="eyebrow">{name ? `Hi ${name}` : "QIEPay"}</p>
         <h1>Pay anyone in your Telegram groups</h1>
@@ -81,6 +82,8 @@ export function HomeView({ go }: { go: (param: string) => void }) {
         </>
       ) : null}
 
+      </div>
+      <div className="app-col">
       <section className="section">
         <h2 className="section-title">What you can do</h2>
         <div className="features-grid">
@@ -121,9 +124,9 @@ export function HomeView({ go }: { go: (param: string) => void }) {
       {!signedIn ? null : !tg() ? (
         <Notice tone="info">You're signed in as your Telegram account in this browser for the next hour.</Notice>
       ) : null}
-
-      <Footer />
-    </main>
+      </div>
+      </div>
+    </Shell>
   );
 }
 

@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { useAppConfig } from "./Providers";
-import { Card, CopyButton, ExternalLink, Footer, Loading, Notice, Row, TopBar, short } from "./ui";
+import { Card, CopyButton, ExternalLink, Loading, Notice, Row, short } from "./ui";
+import { Shell } from "./Site";
 
 interface Stats {
   linkedUsers: number;
@@ -27,7 +28,7 @@ export function StatsView() {
   useEffect(() => {
     api.get<Stats>("/api/stats").then(setS, (e) => setError(String(e.message)));
   }, []);
-  if (error) return <main className="page"><TopBar /><Notice tone="error">{error}</Notice></main>;
+  if (error) return <Shell><Notice tone="error">{error}</Notice></Shell>;
   if (!s) return <Loading label="Loading stats…" />;
 
   const addr = (a: string) => (
@@ -38,8 +39,7 @@ export function StatsView() {
   );
 
   return (
-    <main className="page">
-      <TopBar network={cfg.chainName} />
+    <Shell width="wide">
       <Card className="hero">
         <p className="eyebrow">QIEPay traction</p>
         <h1>Live numbers</h1>
@@ -53,6 +53,7 @@ export function StatsView() {
         <Stat n={s.activeGroups} label="Active groups" />
         <Stat n={s.claimRate === null ? "–" : `${Math.round(s.claimRate * 100)}%`} label={`Claim rate · ${s.claims}/${s.escrowDeposits}`} />
       </div>
+      <div className="grid-2">
       <Card title="Volume">
         {s.volume.length === 0 ? <p className="muted small">No payments yet.</p> : null}
         {s.volume.map((v) => (
@@ -65,8 +66,8 @@ export function StatsView() {
         <Row label="PayRouter">{addr(s.contracts.router)}</Row>
         <Row label="ClaimEscrow">{addr(s.contracts.escrow)}</Row>
       </Card>
-      <Footer />
-    </main>
+      </div>
+    </Shell>
   );
 }
 

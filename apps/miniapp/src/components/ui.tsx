@@ -26,6 +26,8 @@ const PATHS = {
   globe: "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20Z M2 12h20 M12 2a15 15 0 0 1 0 20 M12 2a15 15 0 0 0 0 20",
   chart: "M3 3v18h18 M7 16l4-5 3 3 5-7",
   x: "M18 6 6 18 M6 6l12 12",
+  menu: "M4 6h16 M4 12h16 M4 18h16",
+  arrow: "M5 12h14 M13 6l6 6-6 6",
 } as const;
 
 export type IconName = keyof typeof PATHS;

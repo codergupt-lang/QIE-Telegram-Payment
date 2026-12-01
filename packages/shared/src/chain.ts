@@ -5,7 +5,16 @@ export const qieMainnet = defineChain({
   name: "QIE Mainnet",
   nativeCurrency: { name: "QIE", symbol: "QIE", decimals: 18 },
   rpcUrls: {
-    default: { http: ["https://rpc5mainnet.qie.digital", "https://rpc1mainnet.qie.digital"] },
+    // QIE's five public nodes. Clients fail over between them, so one node going down isn't an outage.
+    default: {
+      http: [
+        "https://rpc5mainnet.qie.digital",
+        "https://rpc1mainnet.qie.digital",
+        "https://rpc2mainnet.qie.digital",
+        "https://rpc3mainnet.qie.digital",
+        "https://rpc4mainnet.qie.digital",
+      ],
+    },
   },
   blockExplorers: { default: { name: "QIE Explorer", url: "https://mainnet.qie.digital" } },
 });

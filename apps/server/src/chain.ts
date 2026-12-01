@@ -1,5 +1,5 @@
 import {
-  createPublicClient, createWalletClient, http, type Address, type Hex, type PublicClient, type WalletClient,
+  createPublicClient, createWalletClient, fallback, http, type Address, type Hex, type PublicClient, type WalletClient,
   type Account, type Chain,
 } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
@@ -26,6 +26,11 @@ export function localChain(chainId: number, rpcUrl: string): Chain {
   };
 }
 
+/** RPC_URL (if set) first, then the chain's public nodes, without duplicates. */
+export function rpcUrls(config: Pick<Config, "RPC_URL">, chain: Chain): string[] {
+  return [...new Set([...(config.RPC_URL ? [config.RPC_URL] : []), ...chain.rpcUrls.default.http])];
+}
+
 export function createChain(config: Config): Chainish {
   let chain: Chain;
   try {
@@ -34,7 +39,9 @@ export function createChain(config: Config): Chainish {
     if (!config.RPC_URL) throw new Error(`RPC_URL is required for chain ${config.CHAIN_ID}`);
     chain = localChain(config.CHAIN_ID, config.RPC_URL);
   }
-  const transport = http(config.RPC_URL ?? chain.rpcUrls.default.http[0], { retryCount: 3, timeout: 20_000 });
+  const urls = rpcUrls(config, chain);
+  // Try each node in turn; a node that errors or times out is skipped for the next one.
+  const transport = fallback(urls.map((u) => http(u, { retryCount: 1, timeout: 12_000 })), { retryCount: 2 });
   const publicClient = createPublicClient({ chain, transport }) as PublicClient;
   const signer: Account = privateKeyToAccount(config.CLAIM_SIGNER_PRIVATE_KEY);
   const wallet: WalletClient = createWalletClient({ chain, transport, account: signer });

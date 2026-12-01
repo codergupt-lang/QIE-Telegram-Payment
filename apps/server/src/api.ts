@@ -10,6 +10,7 @@ import { tokensFor } from "@qiepay/shared";
 import type { Auth, SessionUser } from "./auth.js";
 import type { Listener } from "./listener.js";
 import { UserError, type Services } from "./services.js";
+import { rpcUrls } from "./chain.js";
 
 export interface ApiDeps {
   services: Services;
@@ -47,7 +48,8 @@ export async function createApi(d: ApiDeps): Promise<FastifyInstance> {
   app.get("/api/config", async () => ({
     chainId: s.chain.chain.id,
     chainName: s.chain.chain.name,
-    rpcUrl: s.chain.chain.rpcUrls.default.http[0],
+    rpcUrl: rpcUrls(s.config, s.chain.chain)[0],
+    rpcUrls: rpcUrls(s.config, s.chain.chain),
     explorer: s.chain.chain.blockExplorers?.default.url ?? null,
     router: s.chain.router,
     escrow: s.chain.escrow,

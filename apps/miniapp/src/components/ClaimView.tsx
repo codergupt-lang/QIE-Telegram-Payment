@@ -9,11 +9,11 @@ import { useAppConfig } from "./Providers";
 import { GetQieId, LinkView } from "./LinkView";
 import { WalletGate, useChainClients } from "./Wallet";
 import {
-  Button, Card, Centered, ExternalLink, Footer, Icon, Loading, Notice, QieIdLogo, Steps, Success, TopBar, errorText,
+  Button, Card, Centered, ExternalLink, Icon, Loading, Notice, QieIdLogo, Steps, Success, errorText,
 } from "./ui";
+import { Shell } from "./Site";
 
 export function ClaimView({ depositId }: { depositId: string }) {
-  const cfg = useAppConfig();
   const [claims, setClaims] = useState<Claim[] | null>(null);
   const [link, setLink] = useState<Link | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -43,9 +43,9 @@ export function ClaimView({ depositId }: { depositId: string }) {
   }
 
   return (
-    <main className="page">
-      <TopBar network={cfg.chainName} />
-
+    <Shell width="wide">
+      <div className="app-cols">
+      <div className="app-col">
       <Card className="hero">
         <p className="eyebrow"><Icon name="gift" size={15} /> You've been paid</p>
         <div className="amount">
@@ -65,6 +65,8 @@ export function ClaimView({ depositId }: { depositId: string }) {
       </Card>
 
       <Steps steps={["Link your QIE ID", "Claim"]} current={link ? 1 : 0} />
+      </div>
+      <div className="app-col sticky">
 
       {link ? (
         <ClaimButton claim={claim} link={link} />
@@ -84,9 +86,9 @@ export function ClaimView({ depositId }: { depositId: string }) {
           <LinkView via="claim" onLinked={setLink} />
         </>
       )}
-
-      <Footer />
-    </main>
+      </div>
+      </div>
+    </Shell>
   );
 }
 

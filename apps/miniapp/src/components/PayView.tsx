@@ -8,9 +8,10 @@ import { haptic, tg } from "@/lib/telegram";
 import { useAppConfig } from "./Providers";
 import { WalletGate, useChainClients } from "./Wallet";
 import {
-  Button, Card, Centered, ExternalLink, Footer, Icon, Loading, Notice, Person, Steps, Success, TopBar, TrustPanel,
+  Button, Card, Centered, ExternalLink, Icon, Loading, Notice, Person, Steps, Success, TrustPanel,
   errorText, type IconName,
 } from "./ui";
+import { Shell } from "./Site";
 
 type Step = "idle" | "approve" | "pay" | "confirm" | "done";
 
@@ -52,9 +53,9 @@ export function PayView({ cardId }: { cardId: string }) {
   const toCreator = plan.kind === "request" || plan.kind === "split";
 
   return (
-    <main className="page">
-      <TopBar network={cfg.chainName} />
-
+    <Shell width="wide">
+      <div className="app-cols">
+      <div className="app-col">
       <Card className="hero">
         <p className="eyebrow">
           <Icon name={kind.icon} size={15} /> {kind.label}
@@ -124,6 +125,8 @@ export function PayView({ cardId }: { cardId: string }) {
         </Card>
       ) : null}
 
+      </div>
+      <div className="app-col sticky">
       {call ? (
         <WalletGate purpose="pay">
           {() => <PayButton plan={plan} call={call} amountText={`${fmt(amount)} ${plan.token.symbol}`} onDone={load} />}
@@ -131,9 +134,9 @@ export function PayView({ cardId }: { cardId: string }) {
       ) : (
         <Status plan={plan} explorer={cfg.explorer} />
       )}
-
-      <Footer />
-    </main>
+      </div>
+      </div>
+    </Shell>
   );
 }
 
