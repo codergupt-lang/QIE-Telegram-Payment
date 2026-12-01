@@ -1,7 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import Script from "next/script";
 import "@fontsource-variable/inter";
-import "@fontsource-variable/bricolage-grotesque/opsz.css";
+import "@fontsource-variable/playfair-display/wght.css";
+import "@fontsource-variable/playfair-display/wght-italic.css";
 import "@fontsource/jetbrains-mono/500.css";
 import "./globals.css";
 import "./site.css";

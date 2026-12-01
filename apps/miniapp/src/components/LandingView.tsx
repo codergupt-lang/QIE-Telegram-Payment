@@ -193,7 +193,7 @@ export function LandingView() {
         <section className="s-close">
           <div className="wrap">
             <div>
-              <h2>Add QIEPay to your group</h2>
+              <h2>Add QIEPay to <em>your group</em></h2>
               <span className="mono">@{cfg.botUsername} · /help</span>
             </div>
             <a className="b b-primary" href={bot} target="_blank" rel="noreferrer">
