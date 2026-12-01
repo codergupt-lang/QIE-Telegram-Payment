@@ -173,10 +173,30 @@ export class Services {
 
   private limitsCache: { at: number; value: { symbol: string; maxPerDeposit: string; dailyClaimLimit: string }[] } | null = null;
 
+  private limitsRefreshing = false;
+
+  /**
+   * ClaimEscrow limits for /api/config. Never waits on the chain: returns the cached value (empty
+   * until the first successful read) and refreshes in the background when it's older than 10 minutes.
+   */
+  escrowLimitsCached() {
+    const stale = !this.limitsCache || Date.now() - this.limitsCache.at > 10 * 60 * 1000;
+    if (stale && !this.limitsRefreshing) {
+      this.limitsRefreshing = true;
+      this.escrowLimits()
+        .catch(() => {})
+        .finally(() => {
+          this.limitsRefreshing = false;
+        });
+    }
+    return this.limitsCache?.value ?? [];
+  }
+
   /** ClaimEscrow limits per currency, read from the contract (cached for 10 minutes). */
   async escrowLimits() {
     if (this.limitsCache && Date.now() - this.limitsCache.at < 10 * 60 * 1000) return this.limitsCache.value;
     const value = [];
+    let failed = false;
     for (const t of tokensFor(this.d.config.CHAIN_ID)) {
       try {
         const [max, daily] = await this.d.chain.publicClient.readContract({
@@ -186,11 +206,13 @@ export class Services {
           value.push({ symbol: t.symbol, maxPerDeposit: formatAmount(max, t.decimals), dailyClaimLimit: formatAmount(daily, t.decimals) });
         }
       } catch (e) {
-        this.d.log.warn({ err: String(e), token: t.symbol }, "escrow limit read failed");
+        failed = true;
+        this.d.log.warn({ err: String(e).slice(0, 200), token: t.symbol }, "escrow limit read failed");
       }
     }
-    this.limitsCache = { at: Date.now(), value };
-    return value;
+    // Only cache a complete read, so an RPC outage doesn't pin an empty list for 10 minutes.
+    if (!failed) this.limitsCache = { at: Date.now(), value };
+    return failed ? (this.limitsCache?.value ?? value) : value;
   }
 
   async resolveName(name: string): Promise<Address> {

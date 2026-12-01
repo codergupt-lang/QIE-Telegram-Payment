@@ -41,7 +41,7 @@ export function createChain(config: Config): Chainish {
   }
   const urls = rpcUrls(config, chain);
   // Try each node in turn; a node that errors or times out is skipped for the next one.
-  const transport = fallback(urls.map((u) => http(u, { retryCount: 1, timeout: 12_000 })), { retryCount: 2 });
+  const transport = fallback(urls.map((u) => http(u, { retryCount: 0, timeout: 8_000 })), { retryCount: 1 });
   const publicClient = createPublicClient({ chain, transport }) as PublicClient;
   const signer: Account = privateKeyToAccount(config.CLAIM_SIGNER_PRIVATE_KEY);
   const wallet: WalletClient = createWalletClient({ chain, transport, account: signer });

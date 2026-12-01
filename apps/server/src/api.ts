@@ -60,7 +60,7 @@ export async function createApi(d: ApiDeps): Promise<FastifyInstance> {
     miniAppShortName: s.config.MINIAPP_SHORT_NAME ?? null,
     claimWindowDays: s.config.CLAIM_WINDOW_DAYS,
     lowTrustScore: s.config.LOW_TRUST_SCORE,
-    escrowLimits: await s.escrowLimits(),
+    escrowLimits: s.escrowLimitsCached(),
     publicUrl: s.config.PUBLIC_URL,
   }));
 

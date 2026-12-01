@@ -18,9 +18,16 @@ async function main() {
   await migrate(db);
 
   const chain = createChain(config);
-  const remoteChainId = await chain.publicClient.getChainId();
-  if (remoteChainId !== config.CHAIN_ID) {
-    throw new Error(`RPC is on chain ${remoteChainId}, but CHAIN_ID is ${config.CHAIN_ID}`);
+  // The website and API must come up even when the chain's RPC nodes are down; payments and the
+  // listener recover on their own once the RPC is back. A wrong chain ID is still a hard error.
+  try {
+    const remoteChainId = await chain.publicClient.getChainId();
+    if (remoteChainId !== config.CHAIN_ID) {
+      throw new Error(`RPC is on chain ${remoteChainId}, but CHAIN_ID is ${config.CHAIN_ID}`);
+    }
+  } catch (e) {
+    if (String(e).includes("but CHAIN_ID is")) throw e;
+    log.warn({ err: String(e).slice(0, 300) }, "RPC unreachable at startup; starting anyway");
   }
 
   const api = new Api(config.BOT_TOKEN);
