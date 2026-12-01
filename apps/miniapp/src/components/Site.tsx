@@ -1,9 +1,9 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { openExternal, tg } from "@/lib/telegram";
+import { tg } from "@/lib/telegram";
 import { useAppConfig } from "./Providers";
-import { Button, Footer, Icon, QieMark, TopBar, short } from "./ui";
+import { Footer, Icon, QieMark, TopBar, short } from "./ui";
 
 /** True inside the Telegram Mini App; false in a normal browser (the website). */
 export function inTelegram() {
@@ -11,21 +11,18 @@ export function inTelegram() {
 }
 
 const NAV = [
-  { href: "/#features", label: "Features" },
   { href: "/#how", label: "How it works" },
-  { href: "/#trust", label: "Trust" },
-  { href: "/#safety", label: "Safety" },
-  { href: "/guide", label: "Guide" },
+  { href: "/#trust", label: "Trust check" },
+  { href: "/#security", label: "Security" },
+  { href: "/guide", label: "Docs" },
   { href: "/stats", label: "Stats" },
 ];
 
-function Brand() {
+export function Brand() {
   return (
-    <a className="brand" href="/" aria-label="QIEPay home">
-      <QieMark />
-      <span>
-        QIE<span className="brand-pay">Pay</span>
-      </span>
+    <a className="s-brand" href="/" aria-label="QIEPay home">
+      <QieMark height={34} />
+      <span>QIEPay</span>
     </a>
   );
 }
@@ -34,35 +31,28 @@ export function SiteHeader() {
   const cfg = useAppConfig();
   const [open, setOpen] = useState(false);
   const path = typeof window !== "undefined" ? window.location.pathname : "/";
+  const bot = `https://t.me/${cfg.botUsername}`;
   return (
-    <header className="site-header">
-      <div className="container">
+    <header className="s-header">
+      <div className="wrap">
         <Brand />
-        <nav className="site-nav" aria-label="Main">
+        <nav className="s-nav" aria-label="Main">
           {NAV.map((n) => (
-            <a key={n.href} href={n.href} className={n.href === path ? "active" : undefined}>
-              {n.label}
-            </a>
+            <a key={n.href} href={n.href} aria-current={n.href === path ? "page" : undefined}>{n.label}</a>
           ))}
         </nav>
-        <span className="net header-cta">
-          <span className="net-dot" />
-          {cfg.chainName}
-        </span>
-        <div className="header-cta">
-          <Button onClick={() => openExternal(`https://t.me/${cfg.botUsername}`)}>Open in Telegram</Button>
-        </div>
-        <button className="menu-btn" aria-label="Menu" aria-expanded={open} onClick={() => setOpen(!open)}>
+        <a className="s-cta" href={bot} target="_blank" rel="noreferrer">
+          Open in Telegram <Icon name="arrow" size={15} />
+        </a>
+        <button className="s-menu" aria-label="Menu" aria-expanded={open} onClick={() => setOpen(!open)}>
           <Icon name={open ? "x" : "menu"} size={20} />
         </button>
       </div>
-      <nav className={`mobile-nav ${open ? "open" : ""}`} aria-label="Mobile">
+      <nav className={`s-mobile ${open ? "open" : ""}`} aria-label="Mobile">
         {NAV.map((n) => (
-          <a key={n.href} href={n.href} onClick={() => setOpen(false)}>
-            {n.label}
-          </a>
+          <a key={n.href} href={n.href} onClick={() => setOpen(false)}>{n.label}</a>
         ))}
-        <Button onClick={() => openExternal(`https://t.me/${cfg.botUsername}`)}>Open @{cfg.botUsername} in Telegram</Button>
+        <a className="b b-primary" href={bot} target="_blank" rel="noreferrer">Open @{cfg.botUsername}</a>
       </nav>
     </header>
   );
@@ -71,29 +61,30 @@ export function SiteHeader() {
 export function SiteFooter() {
   const cfg = useAppConfig();
   const ex = cfg.explorer;
+  const contract = (label: string, a: string) =>
+    ex ? <a href={`${ex}/address/${a}`} target="_blank" rel="noreferrer">{label} <span className="mono">{short(a)}</span></a> : <span>{label} {short(a)}</span>;
   return (
-    <footer className="site-footer">
-      <div className="container">
-        <div className="footer-brand">
+    <footer className="s-footer">
+      <div className="wrap">
+        <div className="about">
           <Brand />
-          <p>Pay anyone in your Telegram groups by QIE ID or @handle. Non-custodial, with a trust check before every payment.</p>
+          <p>Send crypto to anyone in your Telegram groups by QIE ID or @handle, with a trust check before every payment.</p>
         </div>
         <div>
           <h4>Product</h4>
           <ul>
-            <li><a href="/#features">Features</a></li>
             <li><a href="/#how">How it works</a></li>
-            <li><a href="/guide">Guide</a></li>
-            <li><a href="/guide#faq">FAQ</a></li>
+            <li><a href="/#trust">Trust check</a></li>
+            <li><a href="/guide">Docs</a></li>
             <li><a href="/stats">Stats</a></li>
           </ul>
         </div>
         <div>
           <h4>Contracts</h4>
           <ul>
-            <li>{ex ? <a href={`${ex}/address/${cfg.router}`} target="_blank" rel="noreferrer">PayRouter · {short(cfg.router)}</a> : `PayRouter · ${short(cfg.router)}`}</li>
-            <li>{ex ? <a href={`${ex}/address/${cfg.escrow}`} target="_blank" rel="noreferrer">ClaimEscrow · {short(cfg.escrow)}</a> : `ClaimEscrow · ${short(cfg.escrow)}`}</li>
-            <li><a href="/guide#safety">How your money is protected</a></li>
+            <li>{contract("PayRouter", cfg.router)}</li>
+            <li>{contract("ClaimEscrow", cfg.escrow)}</li>
+            <li><a href="/guide#safety">How funds are protected</a></li>
           </ul>
         </div>
         <div>
@@ -104,11 +95,9 @@ export function SiteFooter() {
             <li><a href={`https://t.me/${cfg.botUsername}`} target="_blank" rel="noreferrer">@{cfg.botUsername}</a></li>
           </ul>
         </div>
-      </div>
-      <div className="legal">
-        <div className="container">
-          <span>© {new Date().getFullYear()} QIEPay. Built on QIE Blockchain.</span>
-          <span>Non-custodial: you sign every payment in your own wallet.</span>
+        <div className="base">
+          <span>© {new Date().getFullYear()} QIEPay · Built on QIE Blockchain</span>
+          <span>Non-custodial. QIEPay never holds your funds.</span>
         </div>
       </div>
     </footer>
@@ -116,10 +105,13 @@ export function SiteFooter() {
 }
 
 /**
- * Page frame. Inside Telegram: the compact phone layout. In a browser: the full website with
- * header and footer. `width` picks the content width on the website.
+ * Page frame. Inside Telegram: the compact phone layout. In a browser, one of:
+ *  - "split":  checkout-style halves (summary left, action right), for paying and claiming
+ *  - "wide":   a centred 1080px column, for the signed-in home and stats
+ *  - "narrow": a centred 560px column, for linking and refunds
+ *  - "bare":   no wrapper, the page lays itself out (landing, docs)
  */
-export function Shell({ children, width = "narrow" }: { children: ReactNode; width?: "narrow" | "wide" | "full" }) {
+export function Shell({ children, width = "narrow" }: { children: ReactNode; width?: "split" | "wide" | "narrow" | "bare" }) {
   const cfg = useAppConfig();
   if (inTelegram()) {
     return (
@@ -130,10 +122,14 @@ export function Shell({ children, width = "narrow" }: { children: ReactNode; wid
       </main>
     );
   }
+  const main =
+    width === "split" ? <main className="s-app">{children}</main>
+    : width === "bare" ? <main style={{ flex: 1 }}>{children}</main>
+    : <main className={`s-center ${width === "narrow" ? "narrow" : ""}`}>{children}</main>;
   return (
     <div className="site">
       <SiteHeader />
-      <main className={`site-main ${width}`}>{children}</main>
+      {main}
       <SiteFooter />
     </div>
   );

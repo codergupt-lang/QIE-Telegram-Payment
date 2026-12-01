@@ -85,9 +85,8 @@ export function applyTheme() {
   if (typeof window === "undefined") return;
   const app = window.Telegram?.WebApp;
   const set = () => {
-    const dark = app?.colorScheme
-      ? app.colorScheme === "dark"
-      : window.matchMedia?.("(prefers-color-scheme: dark)").matches;
+    // Inside Telegram follow Telegram's theme; the website always uses the dark brand look.
+    const dark = app?.initData ? app.colorScheme === "dark" : true;
     document.documentElement.dataset.theme = dark ? "dark" : "light";
     const bg = dark ? "#0c0b11" : "#f6f5fa";
     try {

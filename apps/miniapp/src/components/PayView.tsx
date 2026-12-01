@@ -53,7 +53,7 @@ export function PayView({ cardId }: { cardId: string }) {
   const toCreator = plan.kind === "request" || plan.kind === "split";
 
   return (
-    <Shell width="wide">
+    <Shell width="split">
       <div className="app-cols">
       <div className="app-col">
       <Card className="hero">

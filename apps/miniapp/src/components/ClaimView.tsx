@@ -43,7 +43,7 @@ export function ClaimView({ depositId }: { depositId: string }) {
   }
 
   return (
-    <Shell width="wide">
+    <Shell width="split">
       <div className="app-cols">
       <div className="app-col">
       <Card className="hero">

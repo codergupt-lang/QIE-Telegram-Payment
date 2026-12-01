@@ -1,252 +1,204 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { features } from "@/lib/features";
-import { api } from "@/lib/api";
-import { openExternal } from "@/lib/telegram";
+import { useState } from "react";
+import { FACTORS, TIERS, faqs, features, type Feature } from "@/lib/features";
+import { api, type Trust } from "@/lib/api";
+import { normalizeQieName } from "@qiepay/shared";
 import { useAppConfig } from "./Providers";
 import { SiteFooter, SiteHeader } from "./Site";
-import {
-  ContractsCard, CurrenciesCard, FactorsCard, FaqList, FeesCard, SAFETY, TiersCard, TrustIntro, WarningsCard, featureCtx,
-} from "./Content";
-import { Button, Icon } from "./ui";
+import { featureCtx } from "./Content";
+import { Demo } from "./Demo";
+import { Icon, type IconName } from "./ui";
 
-interface Stats {
-  linkedUsers: number;
-  linkedViaClaim: number;
-  payments: number;
-  activeGroups: number;
-  claimRate: number | null;
-  claims: number;
-  escrowDeposits: number;
-}
-
-/** The public website (what people see when they open QIEPay outside Telegram). */
+/** The public website: what people see when they open QIEPay outside Telegram. */
 export function LandingView() {
   const cfg = useAppConfig();
   const ctx = featureCtx(cfg);
   const list = features(ctx);
-  const [stats, setStats] = useState<Stats | null>(null);
-  const openBot = () => openExternal(`https://t.me/${cfg.botUsername}`);
-
-  useEffect(() => {
-    api.get<Stats>("/api/stats").then(setStats, () => {});
-  }, []);
+  const bot = `https://t.me/${cfg.botUsername}`;
 
   return (
     <div className="site">
       <SiteHeader />
-      <main className="site-main full">
+      <main>
         {/* ------------------------------------------------ hero */}
-        <section className="l-hero">
-          <div className="container">
+        <section className="s-hero">
+          <div className="wrap">
             <div>
-              <span className="pill"><span className="net-dot" /> Live on {cfg.chainName}</span>
+              <span className="s-live"><i /> Live on {cfg.chainName}</span>
               <h1>
-                Pay anyone in Telegram by their <span className="grad-text">QIE ID</span>
+                Send crypto in Telegram. <span className="gtext">By name.</span>
               </h1>
               <p className="lead">
-                Send QIE or stablecoins to <strong>yourname.qie</strong> or any <strong>@handle</strong>, right inside your
-                group chats. Every payment shows the recipient's verified status and trust score before you sign, and QIEPay
-                never holds your money.
+                Type <strong>/pay yourname.qie 10 QIE</strong> in any group. QIEPay checks who you're paying, you sign in
+                your own wallet, and the card in the chat turns <strong>Paid</strong>. No app to install, no fees, and the
+                bot never holds your money.
               </p>
-              <div className="cta-row">
-                <Button onClick={openBot}>Open @{cfg.botUsername}</Button>
-                <a className="btn btn-secondary" href="/guide" style={{ width: "auto", textDecoration: "none", padding: "14px 24px" }}>
-                  Read the guide
+              <div className="s-actions">
+                <a className="b b-primary" href={bot} target="_blank" rel="noreferrer">
+                  Add @{cfg.botUsername} <Icon name="arrow" size={16} />
                 </a>
+                <a className="b b-ghost" href="/guide">Read the docs</a>
               </div>
-              <div className="assurances">
-                <span><Icon name="check" size={16} /> Non-custodial</span>
-                <span><Icon name="check" size={16} /> No QIEPay fees</span>
-                <span><Icon name="check" size={16} /> Verified contracts</span>
+              <div className="s-proof">
+                <span><Icon name="check" size={15} /> Non-custodial</span>
+                <span><Icon name="check" size={15} /> Trust score on every payment</span>
+                <span><Icon name="check" size={15} /> Verified contracts</span>
               </div>
             </div>
-            <ChatMock />
+            <Demo botUsername={cfg.botUsername} />
           </div>
         </section>
 
-        {/* ------------------------------------------------ live stats */}
-        <section className="l-section alt" style={{ padding: "40px 0" }}>
-          <div className="container">
-            <div className="strip">
-              <Stat n={stats?.linkedUsers} label="QIE IDs linked" accent />
-              <Stat n={stats?.payments} label="Payments on-chain" />
-              <Stat n={stats?.activeGroups} label="Active groups" />
-              <Stat
-                n={stats ? (stats.claimRate === null ? "–" : `${Math.round(stats.claimRate * 100)}%`) : undefined}
-                label="Escrow claim rate"
-              />
-            </div>
-            <p className="strip-note">
-              Live numbers from QIEPay's contracts on {cfg.chainName}. <a href="/stats">See all stats</a>
-            </p>
-          </div>
-        </section>
-
-        {/* ------------------------------------------------ features */}
-        <section className="l-section" id="features">
-          <div className="container">
-            <div className="l-head">
-              <p className="l-kicker">Features</p>
-              <h2>Everything you need to pay people in groups</h2>
-              <p>{list.length} features, all from a chat command. Each one is explained step by step in the guide.</p>
-            </div>
-            <div className="grid-3">
-              {list.map((f) => (
-                <a key={f.id} className="f-card" href={`/guide#${f.id}`}>
-                  <span className="how-icon"><Icon name={f.icon} size={18} /></span>
-                  <h3>{f.title}</h3>
-                  <p>{f.summary}</p>
-                  {f.command ? <div><span className="cmd">{f.command}</span></div> : null}
-                  <span className="more">How it works <Icon name="arrow" size={14} /></span>
-                </a>
-              ))}
-              <a className="f-card f-cta" href="/guide">
-                <span className="how-icon"><Icon name="info" size={18} /></span>
-                <h3>Read the full guide</h3>
-                <p>Every feature step by step, how trust scores work, safety, fees, commands and FAQ.</p>
-                <span className="more">Open the guide <Icon name="arrow" size={14} /></span>
-              </a>
-            </div>
-          </div>
-        </section>
-
-        {/* ------------------------------------------------ how it works */}
-        <section className="l-section alt" id="how">
-          <div className="container">
-            <div className="l-head">
-              <p className="l-kicker">How it works</p>
-              <h2>From chat command to paid in seconds</h2>
-              <p>No app to install and no account to create. The bot works in any group it's added to.</p>
-            </div>
-            <div className="l-steps">
-              <div className="l-step">
-                <h3>Type a command</h3>
-                <p>In any group with @{cfg.botUsername}: <span className="cmd">/pay yourname.qie 10 QIE</span>. The bot posts a payment card.</p>
+        {/* ------------------------------------------------ escrow loop */}
+        <section className="s-sec" id="how">
+          <div className="wrap">
+            <div className="s-intro">
+              <div>
+                <span className="s-label">/pay @handle</span>
+                <h2>Pay people who aren't on QIE yet</h2>
               </div>
-              <div className="l-step">
-                <h3>Check who you're paying</h3>
-                <p>The card shows the recipient's Verified QIE ID badge and QIE trust score, with a warning if anything looks off.</p>
-              </div>
-              <div className="l-step">
-                <h3>Sign in your wallet</h3>
-                <p>Tap Pay, confirm in your own wallet, and the card in the chat turns “✅ Paid” within seconds.</p>
-              </div>
-            </div>
-
-            <div className="l-head" style={{ marginTop: 80 }}>
-              <p className="l-kicker">Pay people who aren't on QIE yet</p>
-              <h2>Every payment is an invitation</h2>
               <p>
-                Pay any @handle, even if they've never used QIE. The money waits safely until they claim it with a free QIE ID.
+                Most people in your group don't have a QIE ID. Pay their @handle anyway: the money waits safely, and claiming
+                it is their reason to get one.
               </p>
             </div>
-            <div className="timeline">
-              <div className="t-item">
-                <div className="t-dot"><Icon name="send" /></div>
-                <h3>You pay an @handle</h3>
-                <p><span className="cmd">/pay @friend 5 USDT</span></p>
-              </div>
-              <div className="t-item">
-                <div className="t-dot"><Icon name="lock" /></div>
-                <h3>Held in escrow</h3>
-                <p>The bot tells them they've been paid.</p>
-              </div>
-              <div className="t-item">
-                <div className="t-dot"><Icon name="shieldCheck" /></div>
-                <h3>They get a QIE ID</h3>
-                <p>A free QIE ID, linked to their Telegram in one signature.</p>
-              </div>
-              <div className="t-item">
-                <div className="t-dot"><Icon name="gift" /></div>
-                <h3>They claim, gas-free</h3>
-                <p>QIEPay pays the network fee. Unclaimed after {cfg.claimWindowDays} days? You take it back.</p>
-              </div>
+            <div className="loop">
+              <Step when="Day 0" title="You pay their @handle" code="/pay @rahul 5 USDT">
+                Your payment goes into QIEPay's escrow contract, addressed to their Telegram account.
+              </Step>
+              <Step when="Seconds later" title="They're told in the chat" code="Claim 5 USDT">
+                The bot mentions them in the group, and messages them directly if they've started the bot.
+              </Step>
+              <Step when="When they're ready" title="They get a free QIE ID">
+                They link it to their Telegram account with one signature. No fee, no funds moved.
+              </Step>
+              <Step when={`Within ${cfg.claimWindowDays} days`} title="They claim, gas-free">
+                QIEPay pays the network fee. Their 5 USDT lands in the wallet behind their new QIE ID.
+              </Step>
+            </div>
+            <div className="loop-foot">
+              <Icon name="undo" size={18} />
+              <span>Not claimed within {cfg.claimWindowDays} days? You take it back. Nobody can stop that refund, QIEPay included.</span>
             </div>
           </div>
         </section>
 
         {/* ------------------------------------------------ trust */}
-        <section className="l-section" id="trust">
-          <div className="container">
-            <div className="l-head">
-              <p className="l-kicker">The trust layer</p>
-              <h2>Know who you're paying before you sign</h2>
-              <p>Plenty of tipping bots exist. QIEPay is built on verified names and QIE reputation, so impersonation doesn't work.</p>
-            </div>
-            <div className="grid-2">
-              <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
-                <TrustIntro />
-                <TiersCard />
-                <WarningsCard lowTrustScore={cfg.lowTrustScore} />
+        <section className="s-sec" id="trust">
+          <div className="wrap">
+            <div className="s-intro">
+              <div>
+                <span className="s-label">trust check</span>
+                <h2>Know who you're paying before you sign</h2>
               </div>
-              <FactorsCard />
+              <p>
+                Every card shows the recipient's QIE trust score and whether they're a Verified QIE ID. Scores below{" "}
+                {cfg.lowTrustScore}, or wallets the community has flagged, get a warning the payer has to confirm.
+              </p>
+            </div>
+            <div className="trust-grid">
+              <TrustChecker lowTrustScore={cfg.lowTrustScore} />
+              <Points />
             </div>
           </div>
         </section>
 
-        {/* ------------------------------------------------ safety */}
-        <section className="l-section alt" id="safety">
-          <div className="container">
-            <div className="l-head">
-              <p className="l-kicker">Safety</p>
-              <h2>Your money never touches QIEPay</h2>
-              <p>Open-source contracts on {cfg.chainName}, verified on the explorer for anyone to read.</p>
+        {/* ------------------------------------------------ security */}
+        <section className="s-sec" id="security">
+          <div className="wrap">
+            <div className="s-intro">
+              <div>
+                <span className="s-label">security</span>
+                <h2>Your money never touches QIEPay</h2>
+              </div>
+              <p>Two small contracts on {cfg.chainName}, open source and verified on the explorer, so anyone can read exactly what they do.</p>
             </div>
-            <div className="grid-3">
-              {SAFETY.map((s) => (
-                <div key={s.title} className="f-card">
-                  <span className="how-icon"><Icon name={s.icon} size={18} /></span>
-                  <h3>{s.title}</h3>
-                  <p>{s.body}</p>
-                </div>
-              ))}
-            </div>
-            <div style={{ maxWidth: 560, margin: "24px auto 0" }}>
-              <ContractsCard cfg={cfg} />
+            <div className="sec-grid">
+              <div className="claims">
+                <Claim icon="lock" title="Payments go straight to the recipient">
+                  PayRouter moves your money from your wallet to theirs in a single transaction. It has no owner and never keeps a balance.
+                </Claim>
+                <Claim icon="shieldCheck" title="Names have to be proven">
+                  A Telegram account can only be linked to a QIE ID with a signature from the wallet that owns it, so nobody can pose as yourname.qie.
+                </Claim>
+                <Claim icon="gift" title="Escrow only pays the right person">
+                  ClaimEscrow releases a payment only to the QIE ID linked to the recipient's Telegram account, and only the sender can take it back.
+                </Claim>
+                <Claim icon="shield" title="Limits cap the worst case">
+                  Every escrowed payment and every day's claims have a ceiling, so a compromised QIEPay server could take at most one day's limit per currency before claims are paused.
+                </Claim>
+              </div>
+              <div className="ledger">
+                <h3>Contracts on {cfg.chainName}</h3>
+                <Contract name="PayRouter" address={cfg.router} explorer={cfg.explorer} />
+                <Contract name="ClaimEscrow" address={cfg.escrow} explorer={cfg.explorer} />
+                {cfg.escrowLimits.length ? (
+                  <div className="table-scroll">
+                    <table className="limits">
+                      <thead>
+                        <tr><th>Escrow limits</th><th>Per payment</th><th>Claimed per day</th></tr>
+                      </thead>
+                      <tbody>
+                        {cfg.escrowLimits.map((l) => (
+                          <tr key={l.symbol}><td>{l.symbol}</td><td>{l.maxPerDeposit}</td><td>{l.dailyClaimLimit}</td></tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                ) : null}
+              </div>
             </div>
           </div>
         </section>
 
-        {/* ------------------------------------------------ currencies & fees */}
-        <section className="l-section" id="fees">
-          <div className="container">
-            <div className="l-head">
-              <p className="l-kicker">Currencies &amp; fees</p>
-              <h2>No QIEPay fees. Ever.</h2>
-              <p>Pay in QIE, the native coin, or in stablecoins. You only pay QIE's tiny network fee.</p>
+        {/* ------------------------------------------------ feature index */}
+        <section className="s-sec" id="features">
+          <div className="wrap">
+            <div className="s-intro">
+              <div>
+                <span className="s-label">everything it does</span>
+                <h2>{list.length} commands and screens, one bot</h2>
+              </div>
+              <p>Each one is documented step by step. Pick any to read how it works.</p>
             </div>
-            <div className="grid-2">
-              <CurrenciesCard cfg={cfg} />
-              <FeesCard />
+            <div className="index">
+              <IndexGroup title="In the chat" items={list.filter((f) => ["pay-name", "pay-handle", "tip", "split", "request"].includes(f.id))} />
+              <IndexGroup title="Your account" items={list.filter((f) => ["link", "claim", "refund", "me"].includes(f.id))} />
+              <IndexGroup title="Trust and transparency" items={list.filter((f) => ["trust-check", "stats"].includes(f.id))} />
             </div>
           </div>
         </section>
 
         {/* ------------------------------------------------ FAQ */}
-        <section className="l-section alt" id="faq">
-          <div className="container">
-            <div className="l-head">
-              <p className="l-kicker">FAQ</p>
-              <h2>Questions, answered</h2>
+        <section className="s-sec" id="faq">
+          <div className="wrap faq-wrap">
+            <div className="side">
+              <span className="s-label">faq</span>
+              <h2>Questions people ask</h2>
+              <p>More in the <a href="/guide">docs</a>.</p>
             </div>
-            <div className="grid-2 faq-grid">
-              <FaqList ctx={ctx} />
+            <div>
+              {faqs(ctx).map((f, i) => (
+                <details key={f.q} className="qa" open={i === 0}>
+                  <summary>{f.q}<Icon name="plus" size={18} /></summary>
+                  <p>{f.a}</p>
+                </details>
+              ))}
             </div>
           </div>
         </section>
 
-        {/* ------------------------------------------------ CTA */}
-        <section className="l-section">
-          <div className="container">
-            <div className="cta-band">
-              <div>
-                <h2>Add @{cfg.botUsername} to your group</h2>
-                <p>Tip jars, quiz rewards, split bills and payments, with a trust check on every one.</p>
-              </div>
-              <Button onClick={openBot}>Open in Telegram</Button>
+        {/* ------------------------------------------------ close */}
+        <section className="s-close">
+          <div className="wrap">
+            <div>
+              <h2>Add QIEPay to your group</h2>
+              <span className="mono">@{cfg.botUsername} · /help</span>
             </div>
+            <a className="b b-primary" href={bot} target="_blank" rel="noreferrer">
+              Open in Telegram <Icon name="arrow" size={16} />
+            </a>
           </div>
         </section>
       </main>
@@ -255,49 +207,189 @@ export function LandingView() {
   );
 }
 
-function Stat({ n, label, accent }: { n: number | string | undefined; label: string; accent?: boolean }) {
+function Step({ when, title, code, children }: { when: string; title: string; code?: string; children: React.ReactNode }) {
   return (
-    <div className={`stat ${accent ? "stat-accent" : ""}`}>
-      <div className="stat-n">{n ?? "·"}</div>
-      <div className="stat-label">{label}</div>
+    <div className="loop-step">
+      <span className="loop-when">{when}</span>
+      <h3>{title}</h3>
+      <p>{children}</p>
+      {code ? <code>{code}</code> : null}
     </div>
   );
 }
 
-/** Illustration of a payment card in a Telegram group (example content). */
-function ChatMock() {
-  const cfg = useAppConfig();
+function Claim({ icon, title, children }: { icon: IconName; title: string; children: React.ReactNode }) {
   return (
-    <div className="mock" aria-label="Example: a QIEPay payment card in a Telegram group">
-      <div className="mock-window">
-        <div className="mock-top">
-          <div className="avatar">Q</div>
-          <div>
-            <strong>QIE Builders</strong>
-            <span>Example group chat</span>
+    <div className="claim">
+      <span className="ic"><Icon name={icon} size={18} /></span>
+      <div>
+        <h3>{title}</h3>
+        <p>{children}</p>
+      </div>
+    </div>
+  );
+}
+
+function Contract({ name, address, explorer }: { name: string; address: string; explorer: string | null }) {
+  return (
+    <div className="contract">
+      <div className="contract-top">
+        <b>{name}</b>
+        <span className="verified-chip"><Icon name="check" size={14} /> Source verified</span>
+      </div>
+      <code>{address}</code>
+      {explorer ? <a href={`${explorer}/address/${address}`} target="_blank" rel="noreferrer">View on QIE explorer →</a> : null}
+    </div>
+  );
+}
+
+function IndexGroup({ title, items }: { title: string; items: Feature[] }) {
+  return (
+    <div className="index-group">
+      <h3>{title}</h3>
+      {items.map((f) => (
+        <a key={f.id} className="index-item" href={`/guide#${f.id}`}>
+          <strong>{f.title} <Icon name="arrow" size={16} /></strong>
+          <span>{f.summary}</span>
+          {f.command ? <code>{f.command}</code> : null}
+        </a>
+      ))}
+    </div>
+  );
+}
+
+// ------------------------------------------------------------------ trust checker
+
+const EXAMPLE: Trust & { name: string } = { name: "yourname.qie", score: 72, tier: "Strong", penalty: 0, verified: true, warning: null };
+
+/** Looks up any QIE ID's live trust score through QIEPay's API (QIE's reputation service). */
+function TrustChecker({ lowTrustScore }: { lowTrustScore: number }) {
+  const [input, setInput] = useState("");
+  const [result, setResult] = useState<(Trust & { name: string }) | null>(null);
+  const [state, setState] = useState<"example" | "loading" | "live" | "error">("example");
+  const [error, setError] = useState("");
+  const shown = state === "live" && result ? result : EXAMPLE;
+
+  async function check(e: React.FormEvent) {
+    e.preventDefault();
+    const name = normalizeQieName(input);
+    if (!name) {
+      setState("error");
+      setError("Enter a QIE ID like yourname.qie.");
+      return;
+    }
+    setState("loading");
+    try {
+      const t = await api.get<Trust>(`/api/trust/${encodeURIComponent(name)}`);
+      if (t.score === null) {
+        setState("error");
+        setError(`No score for ${name}. It may not be registered, or QIE's reputation service didn't answer. Try again shortly.`);
+        return;
+      }
+      setResult({ ...t, name });
+      setState("live");
+    } catch {
+      setState("error");
+      setError("QIE's reputation service didn't answer. Try again shortly.");
+    }
+  }
+
+  const score = shown.score ?? 0;
+  const tierIndex = TIERS.findIndex((t) => t.name === shown.tier);
+
+  return (
+    <div className="checker">
+      <form onSubmit={check}>
+        <label htmlFor="trust-name" className="sr-only" style={{ position: "absolute", left: -9999 }}>QIE ID</label>
+        <input id="trust-name" value={input} onChange={(e) => setInput(e.target.value)} placeholder="yourname.qie" autoCapitalize="none" autoCorrect="off" spellCheck={false} />
+        <button className="b b-primary" type="submit" disabled={state === "loading"}>
+          {state === "loading" ? "Checking…" : "Check"}
+        </button>
+      </form>
+      <div className="result">
+        <Gauge score={score} warn={!!shown.warning || score < lowTrustScore} />
+        <div>
+          <h3>
+            {shown.name}
+            {state !== "live" ? <span className="example-flag">example</span> : null}
+          </h3>
+          <div className="result-tags">
+            <span className="tag">{shown.tier}</span>
+            <span className={`tag ${shown.verified ? "ok" : ""}`}>{shown.verified ? "✓ Verified QIE ID" : "Not verified"}</span>
+            {shown.warning ? <span className="tag warn">{shown.warning}</span> : null}
           </div>
-        </div>
-        <div className="mock-chat">
-          <div className="bubble me">
-            <div className="cmdline">/pay yourname.qie 10 QIE dinner</div>
-          </div>
-          <div className="bubble bot">
-            <div className="who">@{cfg.botUsername}</div>
-            <div className="bot-card">
-              <strong>💸 Payment</strong>
-              <span>From: @alice</span>
-              <span>To: <strong>yourname.qie</strong></span>
-              <span><span className="ok">✅ Verified</span> · Trust 72/100 (Strong)</span>
-              <span>Amount: <strong>10 QIE</strong></span>
-              <span>For: dinner</span>
-            </div>
-            <div className="bot-btn">Pay 10 QIE</div>
-          </div>
+          <p className="result-note">
+            {state === "live" ? "Live from QIE's reputation service." : "Type a QIE ID to see its live score."}
+          </p>
         </div>
       </div>
-      <div className="mock-badge">
-        <span className="success-mark"><Icon name="check" size={18} stroke={2.5} /></span>
-        Paid on {cfg.chainName}
+      {state === "error" ? <p className="result-note" style={{ color: "var(--warn)", marginTop: 12 }}>{error}</p> : null}
+      <div className="tiers-row" aria-label="Score tiers">
+        {TIERS.map((t, i) => (
+          <div key={t.name} className={i === tierIndex ? "on" : ""}>
+            <b>{t.name}</b>
+            <span>{t.range}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** Half-circle gauge, drawn to scale: the arc covers score/100 of the half circle. */
+function Gauge({ score, warn }: { score: number; warn: boolean }) {
+  const r = 60;
+  const len = Math.PI * r;
+  const frac = Math.max(0, Math.min(100, score)) / 100;
+  return (
+    <svg className="gauge" viewBox="0 0 150 92" role="img" aria-label={`Trust score ${score.toFixed(0)} out of 100`}>
+      <defs>
+        <linearGradient id="g-arc" x1="0" x2="1">
+          <stop offset="0" stopColor="#ee1063" />
+          <stop offset="1" stopColor="#6868ae" />
+        </linearGradient>
+      </defs>
+      <path d="M15 80 A60 60 0 0 1 135 80" fill="none" stroke="var(--surface-2)" strokeWidth="12" strokeLinecap="round" />
+      <path
+        d="M15 80 A60 60 0 0 1 135 80"
+        fill="none"
+        stroke={warn ? "var(--warn)" : "url(#g-arc)"}
+        strokeWidth="12"
+        strokeLinecap="round"
+        strokeDasharray={`${len * frac} ${len}`}
+      />
+      <text x="75" y="74" textAnchor="middle" fontSize="34" fontWeight="700" fill="var(--ink)">{score.toFixed(0)}</text>
+      <text x="75" y="90" textAnchor="middle" fontSize="11" fill="var(--ink-3)">of 100</text>
+    </svg>
+  );
+}
+
+// Pink-to-violet steps for the 8 factors, in brand order.
+const SHADES = ["#ee1063", "#dc1a6c", "#c62777", "#b03282", "#9a3f8d", "#874c98", "#775aa3", "#6868ae"];
+
+function Points() {
+  return (
+    <div className="points">
+      <h3>What the 100 points are made of</h3>
+      <p>QIE's reputation service scores every wallet from its on-chain history. The bar is drawn to scale.</p>
+      <div className="pbar" role="img" aria-label="Score factors by weight">
+        {FACTORS.map((f, i) => (
+          <span key={f.key} style={{ flex: f.points, background: SHADES[i] }} title={`${f.label}: ${f.points}`}>{f.points}</span>
+        ))}
+      </div>
+      <div className="plegend">
+        {FACTORS.map((f, i) => (
+          <div key={f.key}>
+            <i style={{ background: SHADES[i] }} />
+            <span>{f.label}</span>
+            <em>{f.points}</em>
+            <small>{f.how}</small>
+          </div>
+        ))}
+      </div>
+      <div className="penalty">
+        <span>Community flags: each wallet that flags a transaction with them</span>
+        <em>−2 each, up to −20</em>
       </div>
     </div>
   );

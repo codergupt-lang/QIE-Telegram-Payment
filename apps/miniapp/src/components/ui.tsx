@@ -27,6 +27,7 @@ const PATHS = {
   chart: "M3 3v18h18 M7 16l4-5 3 3 5-7",
   x: "M18 6 6 18 M6 6l12 12",
   menu: "M4 6h16 M4 12h16 M4 18h16",
+  plus: "M12 5v14 M5 12h14",
   arrow: "M5 12h14 M13 6l6 6-6 6",
 } as const;
 
