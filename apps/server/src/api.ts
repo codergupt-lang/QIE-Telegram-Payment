@@ -57,6 +57,8 @@ export async function createApi(d: ApiDeps): Promise<FastifyInstance> {
     botUsername: d.botUsername,
     miniAppShortName: s.config.MINIAPP_SHORT_NAME ?? null,
     claimWindowDays: s.config.CLAIM_WINDOW_DAYS,
+    lowTrustScore: s.config.LOW_TRUST_SCORE,
+    escrowLimits: await s.escrowLimits(),
     publicUrl: s.config.PUBLIC_URL,
   }));
 
@@ -69,7 +71,14 @@ export async function createApi(d: ApiDeps): Promise<FastifyInstance> {
   app.get("/api/me", async (req) => {
     const user = requireUser(req);
     const link = await s.linkOf(user.id);
-    return { user, link, trust: link ? await s.trustFor(link.address) : null };
+    if (!link) return { user, link, trust: null, breakdown: null };
+    const rep = await s.reputationOf(link.address);
+    return {
+      user,
+      link,
+      trust: await s.trustFor(link.address),
+      breakdown: rep ? { factors: rep.factors, penalty: rep.penalty, understated: rep.understated } : null,
+    };
   });
 
   app.get<{ Params: { id: string } }>("/api/cards/:id", async (req) => {

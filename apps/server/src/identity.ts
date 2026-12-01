@@ -34,10 +34,12 @@ export interface Reputation {
   score: number;
   tier: string; // New · Active · Trusted · Strong · Elite
   penalty: number; // community flags, -2 each, max -20
-  verified: boolean; // QIE Pass / verified QIE ID (kyc factor)
+  verified: boolean; // "Verified QIE ID" (the kyc factor)
   idType?: string;
   understated: boolean; // some factor sources were down
   computedAt: string;
+  /** Per-factor points, for showing a user how their score is made up. */
+  factors: { factor: string; label: string; weight: number; points: number }[];
 }
 
 interface ReputationResponse {
@@ -46,7 +48,7 @@ interface ReputationResponse {
     score: number;
     tier: string;
     penalty: number;
-    factors: { factor: string; raw: Record<string, unknown> }[];
+    factors: { factor: string; label: string; weight: number; points: number; raw: Record<string, unknown> }[];
     unavailableFactors: string[];
     authErrors: string[];
     computedAt: string;
@@ -105,6 +107,7 @@ export class ReputationClient {
       idType: typeof factor("id").idType === "string" ? (factor("id").idType as string) : undefined,
       understated: data.unavailableFactors.length > 0 || data.authErrors.length > 0,
       computedAt: data.computedAt,
+      factors: data.factors.map((f) => ({ factor: f.factor, label: f.label, weight: f.weight, points: f.points })),
     };
     this.cache.set(key, { at: Date.now(), value });
     return value;

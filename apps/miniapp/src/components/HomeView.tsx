@@ -1,29 +1,29 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { api, type Claim, type Link, type Trust } from "@/lib/api";
-import { isSignedIn, tg } from "@/lib/telegram";
+import { api, type Breakdown, type Claim, type Link, type Trust } from "@/lib/api";
+import { FACTORS, features } from "@/lib/features";
+import { isSignedIn, openExternal, tg } from "@/lib/telegram";
 import { useAppConfig } from "./Providers";
 import { LinkView } from "./LinkView";
-import { Card, Footer, Icon, Notice, Person, Spinner, TopBar, TrustPanel, type IconName } from "./ui";
+import { Button, Card, Footer, Icon, Notice, Person, Spinner, TopBar, TrustPanel } from "./ui";
 
-const HOW: { icon: IconName; title: string; cmd: string; body: string }[] = [
-  { icon: "send", title: "Pay a QIE ID", cmd: "/pay yourname.qie 10 QIE", body: "Posts a payment card. Tap Pay and sign in your wallet." },
-  { icon: "link", title: "Pay an @handle", cmd: "/pay @friend 5 USDT", body: "No QIE ID yet? They claim it with one. Unclaimed money returns to you after 14 days." },
-  { icon: "gift", title: "Tip a message", cmd: "/tip 2", body: "Reply to any message to tip its author." },
-  { icon: "receipt", title: "Split a bill", cmd: "/split 1200 @a @b @c", body: "Everyone pays their share; the card ticks them off." },
-  { icon: "hand", title: "Request money", cmd: "/request 50 USDT", body: "Anyone in the group can pay you from the card." },
-];
+interface Me {
+  link: Link | null;
+  trust: Trust | null;
+  breakdown: Breakdown | null;
+}
 
 export function HomeView({ go }: { go: (param: string) => void }) {
   const cfg = useAppConfig();
-  const [me, setMe] = useState<{ link: Link | null; trust: Trust | null } | null>(null);
+  const [me, setMe] = useState<Me | null>(null);
   const [claims, setClaims] = useState<Claim[]>([]);
   const signedIn = isSignedIn();
+  const list = features({ claimWindowDays: cfg.claimWindowDays, lowTrustScore: cfg.lowTrustScore, botUsername: cfg.botUsername });
 
   useEffect(() => {
     if (!signedIn) return;
-    api.get<{ link: Link | null; trust: Trust | null }>("/api/me").then(setMe, () => setMe({ link: null, trust: null }));
+    api.get<Me>("/api/me").then(setMe, () => setMe({ link: null, trust: null, breakdown: null }));
     api.get<{ claims: Claim[] }>("/api/claims").then((r) => setClaims(r.claims), () => {});
   }, [signedIn]);
 
@@ -36,7 +36,16 @@ export function HomeView({ go }: { go: (param: string) => void }) {
       <Card className="hero">
         <p className="eyebrow">{name ? `Hi ${name}` : "QIEPay"}</p>
         <h1>Pay anyone in your Telegram groups</h1>
-        <p className="hero-sub">By QIE ID or @handle, with a trust check before every payment.</p>
+        <p className="hero-sub">
+          By QIE ID or @handle, with a trust check before every payment. You sign in your own wallet; QIEPay never holds
+          your money.
+        </p>
+        {!signedIn ? (
+          <div style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 14 }}>
+            <Button onClick={() => openExternal(`https://t.me/${cfg.botUsername}`)}>Open @{cfg.botUsername} in Telegram</Button>
+            <Button variant="secondary" onClick={() => go("guide")}>Read the guide</Button>
+          </div>
+        ) : null}
       </Card>
 
       {claims.length > 0 ? (
@@ -59,48 +68,44 @@ export function HomeView({ go }: { go: (param: string) => void }) {
         <Card title="Your QIE ID">
           <Person label={me.link.name} address={me.link.address} />
           <TrustPanel trust={me.trust} />
-          {me.trust && !me.trust.verified ? (
-            <p className="muted small">Complete QIE Pass verification to show the Verified badge on your payment cards.</p>
-          ) : null}
+          {me.breakdown ? <ScoreBreakdown b={me.breakdown} /> : null}
         </Card>
       ) : null}
 
-      {signedIn ? (
-        me?.link ? (
-          <details className="card manual">
+      {signedIn && me && !me.link ? (
+        <>
+          <Card title="Link your QIE ID">
+            <p className="muted small">Link once and anyone can pay your @handle straight to your QIE ID.</p>
+          </Card>
+          <LinkView />
+        </>
+      ) : null}
+
+      <section className="section">
+        <h2 className="section-title">What you can do</h2>
+        <div className="features-grid">
+          {list.map((f) => (
+            <button key={f.id} className="feature-tile" onClick={() => go(`guide_${f.id}`)}>
+              <span className="how-icon"><Icon name={f.icon} size={16} /></span>
+              <strong>{f.title}</strong>
+              <span className="small">{f.summary}</span>
+            </button>
+          ))}
+        </div>
+        <Button variant="secondary" icon="info" onClick={() => go("guide")}>
+          Read the full guide
+        </Button>
+      </section>
+
+      <Card>
+        {me?.link ? (
+          <details className="manual">
             <summary>Link a different QIE ID</summary>
             <div style={{ display: "flex", flexDirection: "column", gap: 14, marginTop: 14 }}>
               <LinkView />
             </div>
           </details>
-        ) : me ? (
-          <>
-            <Card title="Link your QIE ID">
-              <p className="muted small">Link once and anyone can pay your @handle straight to your QIE ID.</p>
-            </Card>
-            <LinkView />
-          </>
-        ) : null
-      ) : (
-        <Notice tone="info">Open QIEPay from the Telegram bot to link your QIE ID and claim payments.</Notice>
-      )}
-
-      <Card title="How it works">
-        <ul className="how">
-          {HOW.map((h) => (
-            <li key={h.title}>
-              <span className="how-icon"><Icon name={h.icon} size={16} /></span>
-              <span className="how-text">
-                <strong>{h.title}</strong>
-                <span><span className="cmd">{h.cmd}</span></span>
-                <span>{h.body}</span>
-              </span>
-            </li>
-          ))}
-        </ul>
-      </Card>
-
-      <Card>
+        ) : null}
         <button className="option" onClick={() => go("refund")}>
           <span className="option-icon"><Icon name="undo" /></span>
           <span>Take back unclaimed payments</span>
@@ -113,7 +118,49 @@ export function HomeView({ go }: { go: (param: string) => void }) {
         </a>
       </Card>
 
+      {!signedIn ? null : !tg() ? (
+        <Notice tone="info">You're signed in as your Telegram account in this browser for the next hour.</Notice>
+      ) : null}
+
       <Footer />
     </main>
+  );
+}
+
+/** The user's own score, factor by factor, with how to earn the points they're missing. */
+function ScoreBreakdown({ b }: { b: Breakdown }) {
+  const rows = FACTORS.map((f) => {
+    const got = b.factors.find((x) => x.factor === f.key);
+    return { ...f, points: got?.points ?? 0, weight: got?.weight ?? f.points };
+  });
+  const missing = rows.filter((r) => r.points < r.weight).sort((a, b2) => b2.weight - b2.points - (a.weight - a.points));
+  return (
+    <details className="manual">
+      <summary>How your score is made up</summary>
+      <div className="breakdown" style={{ marginTop: 12 }}>
+        {rows.map((r) => (
+          <div key={r.key} className="bd-row">
+            <span>{r.label}</span>
+            <span className="bd-pts">{r.points.toFixed(r.points % 1 ? 1 : 0)} / {r.weight}</span>
+            <div className="meter"><span style={{ width: `${(r.points / r.weight) * 100}%` }} /></div>
+          </div>
+        ))}
+        {b.penalty > 0 ? (
+          <div className="bd-row">
+            <span>Community flags</span>
+            <span className="bd-pts" style={{ color: "var(--danger)" }}>−{b.penalty}</span>
+          </div>
+        ) : null}
+        {missing.length ? (
+          <Notice tone="info">
+            <strong>To raise your score:</strong>
+            <ul className="bullets small" style={{ paddingLeft: 16 }}>
+              {missing.slice(0, 3).map((m) => <li key={m.key}>{m.label}: {m.how}</li>)}
+            </ul>
+          </Notice>
+        ) : null}
+        {b.understated ? <p className="muted small">Some score sources were unavailable, so your score may be a little low right now.</p> : null}
+      </div>
+    </details>
   );
 }

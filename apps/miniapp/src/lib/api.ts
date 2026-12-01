@@ -42,7 +42,15 @@ export interface AppConfig {
   botUsername: string;
   miniAppShortName: string | null;
   claimWindowDays: number;
+  lowTrustScore: number;
+  escrowLimits: { symbol: string; maxPerDeposit: string; dailyClaimLimit: string }[];
   publicUrl: string;
+}
+
+export interface Breakdown {
+  factors: { factor: string; label: string; weight: number; points: number }[];
+  penalty: number;
+  understated: boolean;
 }
 
 export interface Trust {

@@ -21,6 +21,7 @@ const HELP = [
   "📊 /stats: QIEPay usage",
   "",
   "Every card shows the recipient's verified status and trust score before anyone signs.",
+  "📖 /guide: every feature explained in detail",
 ].join("\n");
 
 export function createBot(token: string, s: Services, botInfo?: UserFromGetMe): Bot {
@@ -67,7 +68,7 @@ export function createBot(token: string, s: Services, botInfo?: UserFromGetMe): 
   bot.command(["start", "help"], (ctx) =>
     run(ctx, async () => {
       const param = ctx.match?.trim();
-      if (param && /^(c_|k_|link|refund)/.test(param)) {
+      if (param && /^(c_|k_|link|refund|guide)/.test(param)) {
         await ctx.reply("Tap to continue:", {
           reply_markup: new InlineKeyboard().url("Open QIEPay", s.miniAppLink(param)),
         });
@@ -76,9 +77,21 @@ export function createBot(token: string, s: Services, botInfo?: UserFromGetMe): 
       const [coin, ...tokens] = tokensFor(chainId).map((t) => t.symbol);
       await ctx.reply(`${HELP}\n\nPay in ${coin}, the native coin${tokens.length ? `, or in ${tokens.join(", ")}` : ""}.`, {
         parse_mode: "HTML",
-        reply_markup: new InlineKeyboard().url("Link my QIE ID", s.miniAppLink("link")),
+        reply_markup: new InlineKeyboard()
+          .url("Link my QIE ID", s.miniAppLink("link"))
+          .row()
+          .url("📖 Full guide: every feature explained", s.miniAppLink("guide")),
         link_preview_options: { is_disabled: true },
       });
+    }),
+  );
+
+  bot.command("guide", (ctx) =>
+    run(ctx, async () => {
+      await ctx.reply(
+        "Everything QIEPay can do: paying names and @handles, tips, splits, requests, escrow and claims, refunds, and how trust scores work.",
+        { reply_markup: new InlineKeyboard().url("📖 Open the guide", s.miniAppLink("guide")) },
+      );
     }),
   );
 
@@ -167,7 +180,7 @@ export function createBot(token: string, s: Services, botInfo?: UserFromGetMe): 
       const lines = [
         `👤 ${esc(displayName(creatorOf(ctx)))} → <b>${esc(link.name)}</b>`,
         `Wallet: <code>${link.address}</code>`,
-        t.verified ? "✅ Verified (QIE Pass)" : "Not verified. Complete QIE Pass to earn the badge.",
+        t.verified ? "✅ Verified QIE ID" : "Not verified yet. Verify with QIE ID to earn the badge and 20 trust points.",
         t.score === null ? "Trust score unavailable" : `Trust ${t.score.toFixed(0)}/100 (${esc(t.tier ?? "")})`,
       ];
       if (t.warning) lines.push(`⚠️ ${esc(t.warning)}`);
@@ -222,6 +235,7 @@ export const BOT_COMMANDS = [
   { command: "link", description: "Link your QIE ID" },
   { command: "me", description: "Your QIE ID and trust score" },
   { command: "stats", description: "QIEPay usage" },
+  { command: "guide", description: "Every feature explained" },
   { command: "help", description: "How QIEPay works" },
 ];
 

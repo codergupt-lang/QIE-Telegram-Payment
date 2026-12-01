@@ -8,6 +8,7 @@ import { ClaimView } from "./ClaimView";
 import { RefundView } from "./RefundView";
 import { HomeView } from "./HomeView";
 import { LinkView } from "./LinkView";
+import { GuideView } from "./GuideView";
 import { Card, Footer, Icon, TopBar } from "./ui";
 import { useAppConfig } from "./Providers";
 
@@ -15,12 +16,16 @@ import { useAppConfig } from "./Providers";
 function Router() {
   const [param, setParam] = useState<string | null | undefined>(undefined);
   useEffect(() => setParam(startParam()), []);
+  useEffect(() => {
+    if (param !== undefined && !param?.startsWith("guide_")) window.scrollTo(0, 0);
+  }, [param]);
   if (param === undefined) return null;
 
   if (param?.startsWith("c_")) return <PayView cardId={param.slice(2)} />;
   if (param?.startsWith("k_")) return <ClaimView depositId={param.slice(2)} />;
   if (param === "refund") return <RefundView />;
   if (param === "link") return <LinkPage />;
+  if (param === "guide" || param?.startsWith("guide_")) return <GuideView section={param.slice(6) || undefined} />;
   return <HomeView go={setParam} />;
 }
 

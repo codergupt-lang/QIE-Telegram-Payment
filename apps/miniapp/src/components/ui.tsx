@@ -75,7 +75,7 @@ export function Footer() {
         <Icon name="lock" size={13} /> Non-custodial. You sign every payment in your own wallet.
       </span>
       <span className="footer-line">
-        Built on <QieMark height={16} /> QIE Blockchain
+        Built on <QieMark height={16} /> QIE Blockchain · <a href="/guide">Guide</a>
       </span>
     </footer>
   );
@@ -233,7 +233,7 @@ export function TrustPanel({ trust }: { trust: Trust | null }) {
       <div className="trust-row">
         <span className="trust-label">
           <Icon name={trust.verified ? "shieldCheck" : "shield"} size={16} />
-          {trust.verified ? <span className="verified">Verified with QIE Pass</span> : <span className="unverified">Not verified</span>}
+          {trust.verified ? <span className="verified">Verified QIE ID</span> : <span className="unverified">Not verified</span>}
         </span>
         {trust.tier ? <span className="tier">{trust.tier}</span> : null}
       </div>

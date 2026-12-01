@@ -3,7 +3,7 @@ import { getAddress, isAddressEqual, verifyMessage, zeroHash, type Address, type
 import type { Api, InlineKeyboard } from "grammy";
 import {
   PAYMENT_KIND, cardRef, formatAmount, linkMessage, normalizeQieName, normalizeUsername, recipientRefForUserId,
-  recipientRefForUsername, shareRef, splitShares, tokenByAddress, txUrl, type Token,
+  recipientRefForUsername, shareRef, splitShares, tokenByAddress, tokensFor, txUrl, claimEscrowAbi, type Token,
 } from "@qiepay/shared";
 import type { Config } from "./config.js";
 import type { Db } from "./db.js";
@@ -159,6 +159,38 @@ export class Services {
       this.d.log.warn({ err: String(e), subject }, "reputation lookup failed");
       return trustSnapshot(null, this.d.config.LOW_TRUST_SCORE);
     }
+  }
+
+  /** Full reputation (score, penalty, per-factor points) for the user's own breakdown. */
+  async reputationOf(subject: string) {
+    try {
+      return await this.d.reputation.get(subject);
+    } catch (e) {
+      this.d.log.warn({ err: String(e), subject }, "reputation lookup failed");
+      return null;
+    }
+  }
+
+  private limitsCache: { at: number; value: { symbol: string; maxPerDeposit: string; dailyClaimLimit: string }[] } | null = null;
+
+  /** ClaimEscrow limits per currency, read from the contract (cached for 10 minutes). */
+  async escrowLimits() {
+    if (this.limitsCache && Date.now() - this.limitsCache.at < 10 * 60 * 1000) return this.limitsCache.value;
+    const value = [];
+    for (const t of tokensFor(this.d.config.CHAIN_ID)) {
+      try {
+        const [max, daily] = await this.d.chain.publicClient.readContract({
+          address: this.d.chain.escrow, abi: claimEscrowAbi, functionName: "tokenLimits", args: [t.address],
+        });
+        if (max > 0n) {
+          value.push({ symbol: t.symbol, maxPerDeposit: formatAmount(max, t.decimals), dailyClaimLimit: formatAmount(daily, t.decimals) });
+        }
+      } catch (e) {
+        this.d.log.warn({ err: String(e), token: t.symbol }, "escrow limit read failed");
+      }
+    }
+    this.limitsCache = { at: Date.now(), value };
+    return value;
   }
 
   async resolveName(name: string): Promise<Address> {
